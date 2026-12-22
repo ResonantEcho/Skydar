@@ -29,10 +29,11 @@ public:
         return h + 1;
     }
 };
-} // namespace detail
+
 
 // Preserve the previous frame on failure. The caller marks it offline.
-inline bool decode(Frame& out, const char* data, size_t len, double lat, double lon, double now) {
+inline bool decodeFeed(Frame& out, const char* data, size_t len, double lat, double lon, double now, bool publicV2) {
+    const char* list = publicV2 ? "ac" : "aircraft";
     if (!data || !len || len > 256 * 1024 || !std::isfinite(now) ||
         now < 1577836800 || now > 4102444800 || !(std::abs(lat) <= 90 &&
         std::abs(lon) <= 180 && out.rangeNm > 0 && std::isfinite(out.rangeNm))) return false;
@@ -41,17 +42,22 @@ inline bool decode(Frame& out, const char* data, size_t len, double lat, double 
     ArduinoJson::JsonDocument filter(&heap), doc(&heap);
     filter["now"] = true;
     const char* keys[] = {"hex", "flight", "lat", "lon", "track", "seen_pos", "alt_baro"};
-    for (auto key : keys) filter["aircraft"][0][key] = true;
+    for (auto key : keys) filter[list][0][key] = true;
     if (filter.overflowed() || ArduinoJson::deserializeJson(doc, data, len,
         ArduinoJson::DeserializationOption::Filter(filter),
         ArduinoJson::DeserializationOption::NestingLimit(8)) || doc.overflowed()) return false;
-    if (!doc["now"].is<double>() || !doc["aircraft"].is<ArduinoJson::JsonArrayConst>()) return false;
-    const double lag = now - doc["now"].as<double>();
+    if (!doc["now"].is<double>() || !doc[list].is<ArduinoJson::JsonArrayConst>()) return false;
+    double stamp = doc["now"].as<double>();
+    // Accept Unix seconds or milliseconds in v2 responses, never infer age from receipt.
+    if (publicV2 && stamp >= 1e12) stamp /= 1000.0;
+    const double lag = now - stamp;
     if (!(lag >= -5 && lag <= 30)) return false;
 
     Frame fresh{};
     fresh.rangeNm = out.rangeNm;
-    for (ArduinoJson::JsonObjectConst a : doc["aircraft"].as<ArduinoJson::JsonArrayConst>()) {
+    fresh.snapshot = publicV2;
+    fresh.snapshotAge = publicV2 ? int(lag > 0 ? lag : 0) : -1;
+    for (ArduinoJson::JsonObjectConst a : doc[list].as<ArduinoJson::JsonArrayConst>()) {
         if (!a["lat"].is<double>() || !a["lon"].is<double>() ||
             !a["track"].is<float>() || !a["seen_pos"].is<float>() ||
             !a["alt_baro"].is<int>()) continue;
@@ -67,5 +73,14 @@ inline bool decode(Frame& out, const char* data, size_t len, double lat, double 
     }
     out = fresh;
     return true;
+}
+} // namespace detail
+
+inline bool decode(Frame& out, const char* data, size_t len, double lat, double lon, double now) {
+    return detail::decodeFeed(out, data, len, lat, lon, now, false);
+}
+
+inline bool decodePublic(Frame& out, const char* data, size_t len, double lat, double lon, double now) {
+    return detail::decodeFeed(out, data, len, lat, lon, now, true);
 }
 } // namespace skydar

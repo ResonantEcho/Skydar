@@ -45,6 +45,10 @@ void testRenderer() {
     draw(c, f, 0);
     assert(c.rings == 3 && c.highlights == 0 && c.has("NO TRACKS"));
     const int gridLines = c.lines;
+    f.snapshot=true; f.snapshotAge=83; c={}; draw(c,f,-1);
+    assert(c.has("ADSB.lol") && c.has("SNAPSHOT 83 S"));
+    f.offline=true; c={}; draw(c,f,-1); assert(c.has("OFFLINE"));
+    f.snapshot=false; f.offline=false;
     f.demo = true;
     assert(add(f, 0, 0, 0, 0.99, 90, 30, "SKY1", 9000));
     c = {};

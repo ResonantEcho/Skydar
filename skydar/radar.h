@@ -51,9 +51,17 @@ void draw(Canvas& c, const Frame& f, int selected) {
     char buf[48];
     const char* mode = f.offline ? (f.demo ? "DEMO OFFLINE" : "OFFLINE")
                                  : (f.demo ? "DEMO" : "SKYDAR");
-    c.label(mid, 30, mode, f.offline || f.demo ? amber : ink);
-    std::snprintf(buf, sizeof buf, "%.0f NM  %d STALE", f.rangeNm, staleCount);
-    c.label(mid, 49, buf, staleCount ? amber : ink);
+    if (f.snapshot) {
+        c.label(mid, 30, "ADSB.lol", ink);
+        if (f.offline || f.snapshotAge<0) std::snprintf(buf,sizeof buf,"OFFLINE");
+        else std::snprintf(buf,sizeof buf,"SNAPSHOT %d S",f.snapshotAge);
+        c.label(mid,49,buf,amber);
+        c.label(mid,91,"50 NM",ink);
+    } else {
+        c.label(mid, 30, mode, f.offline || f.demo ? amber : ink);
+        std::snprintf(buf, sizeof buf, "%.0f NM  %d STALE", f.rangeNm, staleCount);
+        c.label(mid, 49, buf, staleCount ? amber : ink);
+    }
     if (picked) {
         const auto& t = f.targets[selected];
         std::snprintf(buf, sizeof buf, "%.11s  %d FT", t.callsign[0] ? t.callsign : "UNKNOWN", t.altitudeFt);

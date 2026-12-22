@@ -23,13 +23,17 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror skydar/test.cpp -o /tmp/tests
           /tmp/tests
+          for suite in budget bounded; do
+            g++ -std=c++17 -Wall -Wextra -Werror skydar/${suite}_test.cpp -o /tmp/$suite
+            /tmp/$suite
+          done
           g++ -std=c++17 skydar/desktop.cpp -o /tmp/render
           /tmp/render | diff - skydar/preview.svg
       - run: pip install platformio==6.1.18
       - run: bash scripts/prepare.sh
       - name: Compile offline demo
         run: pio run -d build-skydar
-      - name: Test readsb snapshots
+      - name: Test local and public snapshots
         run: |
           g++ -std=c++17 -Ibuild-skydar/.pio/libdeps/esp32-s3-lcd-21/ArduinoJson/src skydar/feed_test.cpp -o /tmp/feed
           /tmp/feed
@@ -37,4 +41,9 @@ jobs:
         run: |
           cp skydar/local.example build-skydar/src/local.h
           sed -i '1i#define SKYDAR_REQUIRE_LAN 1' build-skydar/src/main.cpp
+          pio run -d build-skydar
+      - name: Compile HTTPS snapshot mode using dummy settings
+        run: |
+          cp skydar/internet.example build-skydar/src/local.h
+          sed -i '1c#define SKYDAR_REQUIRE_PUBLIC 1' build-skydar/src/main.cpp
           pio run -d build-skydar

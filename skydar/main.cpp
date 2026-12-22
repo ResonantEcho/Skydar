@@ -10,6 +10,9 @@
 #include "ui.h"
 #include "radar_view.h"
 #include "local.h"
+#if defined(SKYDAR_REQUIRE_PUBLIC) && !defined(SKYDAR_PUBLIC)
+#error Missing public configuration
+#endif
 #if defined(SKYDAR_REQUIRE_LAN) && !defined(SKYDAR_FEED)
 #error Missing local receiver configuration
 #endif
@@ -73,9 +76,22 @@ void ui_create() {
 }
 
 struct Snapshot { Frame data; uint32_t received; };
-#ifdef SKYDAR_FEED
+#if defined(SKYDAR_FEED) || defined(SKYDAR_PUBLIC)
+#if defined(SKYDAR_PUBLIC) && defined(SKYDAR_FEED)
+#error Select only one aircraft source
+#endif
+#ifdef SKYDAR_PUBLIC
+#include "internet.h"
+constexpr float disconnectAfter=200;
+#else
+constexpr float disconnectAfter=15;
+#endif
 static void fetchTask(void*) {
     auto body=static_cast<char*>(ps_malloc(256*1024));
+#ifdef SKYDAR_PUBLIC
+    if (body) skydar::pollInternet(body,updates);
+    vTaskDelete(nullptr);
+#else
     for (;;) {
         Snapshot result{};
         result.data.offline=true;
@@ -96,6 +112,7 @@ static void fetchTask(void*) {
         xQueueOverwrite(updates,&result);
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
+#endif
 }
 #endif
 
@@ -105,13 +122,13 @@ void setup() {
     if (!display::begin() || !panel) return;
     display::setBrightness(155);
     ready=true;
-#ifdef SKYDAR_FEED
+#if defined(SKYDAR_FEED) || defined(SKYDAR_PUBLIC)
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(SKYDAR_SSID,SKYDAR_PASSWORD);
     configTime(0,0,SKYDAR_NTP);
     updates=xQueueCreate(1,sizeof(Snapshot));
-    if (updates) xTaskCreate(fetchTask,"readsb",16384,nullptr,1,nullptr);
+    if (updates) xTaskCreate(fetchTask,"aircraft",24576,nullptr,1,nullptr);
 #endif
 }
 
@@ -123,7 +140,7 @@ void loop() {
     if (dirty || now-tick>=1000) {
         tick=now;
         dirty=false;
-#ifdef SKYDAR_FEED
+#if defined(SKYDAR_FEED) || defined(SKYDAR_PUBLIC)
         static Snapshot last{};
         static bool valid=false, failed=true;
         Snapshot next;
@@ -135,7 +152,11 @@ void loop() {
         float elapsed=(now-last.received)/1000.f;
         if (elapsed>300) valid=false;
         frame=valid?last.data:Frame{};
-        frame.offline=!valid || failed || elapsed>15 || WiFi.status()!=WL_CONNECTED;
+        frame.offline=!valid || failed || elapsed>disconnectAfter || WiFi.status()!=WL_CONNECTED;
+#ifdef SKYDAR_PUBLIC
+        frame.snapshot=true;
+        frame.snapshotAge=valid?last.data.snapshotAge+int(elapsed):-1;
+#endif
         int k=0;
         for (int j=0;j<frame.count;j++) {
             auto t=frame.targets[j];

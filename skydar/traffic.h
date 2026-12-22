@@ -16,6 +16,8 @@ struct Frame {
     int count = 0;
     float rangeNm = 50;
     bool demo = false, offline = false;
+    bool snapshot=false;
+    int snapshotAge=-1;
     Target targets[32]{};
 };
 
