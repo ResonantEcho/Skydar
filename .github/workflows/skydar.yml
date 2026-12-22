@@ -1,0 +1,40 @@
+name: Skydar LCD
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'skydar/**'
+      - 'scripts/**'
+      - '.github/workflows/skydar.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test geometry, selection and graphics
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror skydar/test.cpp -o /tmp/tests
+          /tmp/tests
+          g++ -std=c++17 skydar/desktop.cpp -o /tmp/render
+          /tmp/render | diff - skydar/preview.svg
+      - run: pip install platformio==6.1.18
+      - run: bash scripts/prepare.sh
+      - name: Compile offline demo
+        run: pio run -d build-skydar
+      - name: Test readsb snapshots
+        run: |
+          g++ -std=c++17 -Ibuild-skydar/.pio/libdeps/esp32-s3-lcd-21/ArduinoJson/src skydar/feed_test.cpp -o /tmp/feed
+          /tmp/feed
+      - name: Compile LAN mode using dummy settings
+        run: |
+          cp skydar/local.example build-skydar/src/local.h
+          touch build-skydar/src/main.cpp
+          pio run -d build-skydar

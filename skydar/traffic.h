@@ -1,0 +1,69 @@
+#pragma once
+#include <cmath>
+#include <cstddef>
+
+namespace skydar {
+struct Target {
+    int x, y;
+    float heading, ageSec;
+    char callsign[12];
+    int altitudeFt;
+    float distanceNm;
+};
+
+struct Frame {
+    int count = 0;
+    float rangeNm = 50;
+    bool demo = false, offline = false;
+    Target targets[32]{};
+};
+
+inline bool add(Frame& f, double centerLat, double centerLon, double lat,
+                double lon, float heading, float ageSec, const char* callsign,
+                int altitudeFt) {
+    if (f.count < 0 || f.count > 32 || !std::isfinite(f.rangeNm) ||
+        !(f.rangeNm > 0 && std::abs(centerLat) <= 90 && std::abs(lat) <= 90 &&
+          std::abs(centerLon) <= 180 && std::abs(lon) <= 180 &&
+          heading >= 0 && heading <= 360 && ageSec >= 0 && ageSec <= 300))
+        return false;
+
+    // Great-circle bearing and angular distance, including dateline crossings.
+    constexpr double rad = 0.017453292519943295;
+    const double a = centerLat * rad, b = lat * rad, d = (lon - centerLon) * rad;
+    const double east = std::cos(b) * std::sin(d);
+    const double north = std::cos(a)*std::sin(b) - std::sin(a)*std::cos(b)*std::cos(d);
+    const double dot = std::sin(a)*std::sin(b) + std::cos(a)*std::cos(b)*std::cos(d);
+    const double span = std::sqrt(east*east + north*north);
+    const float nm = static_cast<float>(3440.065 * std::atan2(span, dot));
+    if (nm > f.rangeNm || (f.count == 32 && nm >= f.targets[31].distanceNm))
+        return false;
+
+    const double scale = span > 0 ? 210.0 * nm / f.rangeNm / span : 0;
+    Target t{240 + int(std::lround(east * scale)), 240 - int(std::lround(north * scale)),
+             heading == 360 ? 0.f : heading, ageSec, {}, altitudeFt, nm};
+    if (callsign) {
+        for (std::size_t i = 0; i + 1 < sizeof(t.callsign) && callsign[i]; ++i) {
+            const char c = callsign[i];
+            t.callsign[i] = c >= 32 && c <= 126 ? c : '?';
+        }
+    }
+    int pos = f.count < 32 ? f.count++ : 31;
+    while (pos > 0 && nm < f.targets[pos-1].distanceNm) {
+        f.targets[pos] = f.targets[pos-1];
+        --pos;
+    }
+    f.targets[pos] = t;
+    return true;
+}
+
+inline int pick(const Frame& f, int x, int y) {
+    if (x < 0 || x >= 480 || y < 0 || y >= 480) return -1;
+    int best = -1, limit = 24*24 + 1;
+    for (int i = 0; i < f.count && i < 32; ++i) {
+        const int dx = f.targets[i].x - x, dy = f.targets[i].y - y;
+        const int d2 = dx*dx + dy*dy;
+        if (d2 < limit) { best = i; limit = d2; }
+    }
+    return best;
+}
+} // namespace skydar

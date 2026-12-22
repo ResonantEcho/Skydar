@@ -1,0 +1,5 @@
+#define SKYDAR_FEED "http://192.0.2.1/data/aircraft.json"
+#define SKYDAR_SSID "example"
+#define SKYDAR_PASSWORD "example"
+#define SKYDAR_LAT 0.0
+#define SKYDAR_LON 0.0
