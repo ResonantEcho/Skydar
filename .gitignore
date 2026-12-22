@@ -2,3 +2,4 @@
 /build-skydar/
 local.h
 .pio/
+/.venv/

@@ -1,20 +1,22 @@
-# Roadmap
+# Skydar roadmap
 
-## Phase 1: Validation
-- [ ] Audit upstream firmware and licensing
-- [ ] Verify hardware revision and driver support
-- [ ] Compile firmware and establish simulator
-- [ ] Test public aircraft feed terms and limits
+## Implemented in source
 
-## Phase 2: Prototype
-- [ ] Radar, aircraft selection, range and trails
-- [ ] Wi-Fi setup and persistent settings
-- [ ] Data freshness and reconnect behavior
-- [ ] Clock and weather
-- [ ] Hardware soak testing
+* Circular north-up display with touch selection and 50 NM radius
+* Offline traffic generator, SVG preview and host checks
+* Optional LAN input from readsb with age filtering, expiry and offline status
+* Separate build checks for upstream, Skydar demo and configured Skydar
 
-## Phase 3: Expansion
-- [ ] Maps and flight enrichment
-- [ ] Optional local ADS-B endpoint
-- [ ] Printable enclosure
-- [ ] Web installer and release documentation
+## Prototype validation
+
+* Confirm boot, backlight, touch orientation and Wi-Fi behavior on SKU 28169
+* Compare real receiver timestamps and positions against the source
+* Test reconnection and run a 24-hour soak
+* Audit dependency notices and vendor initialization code before redistribution
+
+## Next features
+
+* Standalone internet input with provider attribution, usage limits and explicit snapshot age
+* On-device network and location setup with private settings
+* Touch range controls, trails and a selectable moving sweep
+* Clock, weather and enclosure after panel validation
