@@ -1,0 +1,21 @@
+name: Validate upstream LCD baseline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/upstream-build.yml'
+      - 'scripts/bootstrap-upstream.sh'
+permissions:
+  contents: read
+jobs:
+  lcd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install platformio==6.1.18
+      - run: bash scripts/bootstrap-upstream.sh
+      - run: pio run -d firmware -e esp32-s3-lcd-21
