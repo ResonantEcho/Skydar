@@ -32,4 +32,12 @@ Confirm model 28169 before uploading with PlatformIO. Save any existing firmware
 
 ## Upstream comparison
 
-The separate upstream workflow builds the full Capsule Radar application. It is a driver reference, not Skydar. Only the Skydar LCD workflow builds this project's demo and receiver configurations.
+The separate upstream workflow builds the full Capsule Radar application. It is a driver reference, not Skydar. The Skydar LCD workflow builds the demo, local and internet configurations.
+
+## Standalone internet mode
+
+After preparation, copy skydar/internet.example to build-skydar/src/local.h instead of the LAN example. Set SSID, password, latitude, longitude and time server in the private copy. The zero coordinates are placeholders. Run the same PlatformIO build. Keep the binary private. Enable exactly one source or leave the header empty for demo mode.
+
+This configuration shares a rounded center with ADSB.lol. See [provider policy](DATA-PROVIDERS.md). The 256 KiB response cap and 128 KiB JSON allocation limit still apply. A busy airspace can exceed either limit. Failed responses must show offline without inventing tracks.
+
+For physical acceptance, verify a trusted HTTPS connection, compare the displayed observation age with the source, confirm the poll interval across a reboot, and check loss of DNS, invalid time and Wi-Fi recovery. Test quota handling with synthetic inputs only. Never exhaust a public quota to trigger an error.
