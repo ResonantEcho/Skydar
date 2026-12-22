@@ -9,6 +9,7 @@ struct Target {
     char callsign[12];
     int altitudeFt;
     float distanceNm;
+    char identity[12];
 };
 
 struct Frame {
@@ -20,7 +21,7 @@ struct Frame {
 
 inline bool add(Frame& f, double centerLat, double centerLon, double lat,
                 double lon, float heading, float ageSec, const char* callsign,
-                int altitudeFt) {
+                int altitudeFt, const char* identity = nullptr) {
     if (f.count < 0 || f.count > 32 || !std::isfinite(f.rangeNm) ||
         !(f.rangeNm > 0 && std::abs(centerLat) <= 90 && std::abs(lat) <= 90 &&
           std::abs(centerLon) <= 180 && std::abs(lon) <= 180 &&
@@ -40,13 +41,16 @@ inline bool add(Frame& f, double centerLat, double centerLon, double lat,
 
     const double scale = span > 0 ? 210.0 * nm / f.rangeNm / span : 0;
     Target t{240 + int(std::lround(east * scale)), 240 - int(std::lround(north * scale)),
-             heading == 360 ? 0.f : heading, ageSec, {}, altitudeFt, nm};
+             heading == 360 ? 0.f : heading, ageSec, {}, altitudeFt, nm, {}};
     if (callsign) {
         for (std::size_t i = 0; i + 1 < sizeof(t.callsign) && callsign[i]; ++i) {
             const char c = callsign[i];
             t.callsign[i] = c >= 32 && c <= 126 ? c : '?';
         }
     }
+    const char* key = identity && *identity ? identity : t.callsign;
+    for (size_t i=0; i+1<sizeof(t.identity) && key[i]; ++i)
+        t.identity[i] = key[i];
     int pos = f.count < 32 ? f.count++ : 31;
     while (pos > 0 && nm < f.targets[pos-1].distanceNm) {
         f.targets[pos] = f.targets[pos-1];

@@ -62,7 +62,8 @@ inline bool decode(Frame& out, const char* data, size_t len, double lat, double 
         if (!id || !*id) id = a["hex"].as<const char*>();
         if (!id || !*id) continue;
         add(fresh, lat, lon, a["lat"].as<double>(), a["lon"].as<double>(),
-            a["track"].as<float>(), age + float(lag > 0 ? lag : 0), id, a["alt_baro"].as<int>());
+            a["track"].as<float>(), age + float(lag > 0 ? lag : 0), id, a["alt_baro"].as<int>(),
+            a["hex"].as<const char*>());
     }
     out = fresh;
     return true;

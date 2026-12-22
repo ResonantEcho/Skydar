@@ -36,5 +36,5 @@ jobs:
       - name: Compile LAN mode using dummy settings
         run: |
           cp skydar/local.example build-skydar/src/local.h
-          touch build-skydar/src/main.cpp
+          sed -i '1i#define SKYDAR_REQUIRE_LAN 1' build-skydar/src/main.cpp
           pio run -d build-skydar

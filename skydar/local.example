@@ -3,3 +3,4 @@
 #define SKYDAR_PASSWORD "example"
 #define SKYDAR_LAT 0.0
 #define SKYDAR_LON 0.0
+#define SKYDAR_NTP "pool.ntp.org"

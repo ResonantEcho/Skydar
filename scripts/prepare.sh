@@ -7,6 +7,7 @@ git -C firmware diff --quiet HEAD
 mkdir build-skydar
 cd build-skydar
 mkdir src
+touch src/local.h
 cp -R ../firmware/include .
 cp ../firmware/{partitions_16MB.csv,LICENSE} .
 cp -R ../firmware/src/boards src/

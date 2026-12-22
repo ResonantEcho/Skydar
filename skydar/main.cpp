@@ -9,8 +9,12 @@
 #include "display.h"
 #include "ui.h"
 #include "radar_view.h"
-#if __has_include("local.h")
 #include "local.h"
+#if defined(SKYDAR_REQUIRE_LAN) && !defined(SKYDAR_FEED)
+#error Missing local receiver configuration
+#endif
+#ifndef SKYDAR_NTP
+#define SKYDAR_NTP "pool.ntp.org"
 #endif
 
 using skydar::Frame;
@@ -63,7 +67,7 @@ void ui_create() {
         lv_point_t p;
         lv_indev_get_point(lv_indev_get_act(),&p);
         int i=skydar::pick(frame,p.x,p.y);
-        snprintf(selected,sizeof selected,"%s",i<0?"":frame.targets[i].callsign);
+        snprintf(selected,sizeof selected,"%s",i<0?"":frame.targets[i].identity);
         dirty=true;
     },LV_EVENT_CLICKED,nullptr);
 }
@@ -105,7 +109,7 @@ void setup() {
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(SKYDAR_SSID,SKYDAR_PASSWORD);
-    configTime(0,0,"pool.ntp.org");
+    configTime(0,0,SKYDAR_NTP);
     updates=xQueueCreate(1,sizeof(Snapshot));
     if (updates) xTaskCreate(fetchTask,"readsb",16384,nullptr,1,nullptr);
 #endif
@@ -144,7 +148,7 @@ void loop() {
 #endif
         int id=-1;
         for(int j=0;j<frame.count;j++)
-            if (*selected && !strcmp(selected,frame.targets[j].callsign)) id=j;
+            if (*selected && !strcmp(selected,frame.targets[j].identity)) id=j;
         if (id<0) selected[0]=0;
         lv_canvas_fill_bg(panel,lv_color_black(),LV_OPA_COVER);
         Canvas canvas;
