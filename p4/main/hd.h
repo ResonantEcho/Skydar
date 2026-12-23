@@ -2,6 +2,7 @@
 #include <initializer_list>
 #include "p4_model.h"
 #include "demo.h"
+#include "live_feed.h"
 #include <cstdio>
 #include <cstring>
 
@@ -10,10 +11,31 @@ struct Instrument {
     Frame f{};
     char key[12]="SIM101";
     unsigned seconds=0;
+    FeedMode mode=FeedMode::Demo;
+    LiveFeed feed{};
+
+    void selectMode(FeedMode next) {
+        if(mode==next) return;
+        mode=next;
+        feed.reset();
+        key[0]=0;
+        refresh(seconds);
+    }
+    void acceptLive(const LiveBatch& response,unsigned now) {
+        if(mode==FeedMode::Demo) return;
+        feed.accept(response,now);
+        refresh(now);
+    }
+    void failLive(unsigned now) {
+        if(mode==FeedMode::Demo) return;
+        feed.fail();
+        refresh(now);
+    }
 
     void refresh(unsigned t) {
         seconds=t;
-        simulate(f,t);
+        if(mode==FeedMode::Demo) simulate(f,t);
+        else f=feed.frame(f.rangeNm==25?0:f.rangeNm==100?2:1,t,mode);
         if (hdSelected(f,key)<0) key[0]=0;
     }
     void tap(int x,int y) {
@@ -56,7 +78,10 @@ template<class Canvas> void paint(Canvas& c,const Instrument& ui,int angle) {
     c.text(6,230,"W",16,dim);
     c.text(458,230,"E",16,dim);
     c.text(18,17,"SKYDAR",20,white);
-    c.text(400,18,"DEMO",16,amber);
+    const char* status=ui.mode==FeedMode::Demo?"DEMO":
+        f.offline?(ui.feed.status()==LinkState::Waiting?"WAIT":"OFFLINE"):
+        f.snapshot?"SNAPSHOT":"LIVE";
+    c.text(ui.mode==FeedMode::Demo?400:350,18,status,16,ui.mode==FeedMode::Demo || f.offline || f.snapshot?amber:green);
     int stale=0;
     for(int i=0;i<f.count;i++) {
         const auto& a=f.targets[i];
@@ -87,13 +112,19 @@ template<class Canvas> void paint(Canvas& c,const Instrument& ui,int angle) {
         std::snprintf(b,sizeof b,"%.1f NM",a.distanceNm); c.text(650,166,b,20,white);
         c.text(500,222,"TRACK",16,dim); c.text(650,222,"POSITION AGE",16,dim);
         std::snprintf(b,sizeof b,"%03d deg",int(a.heading)); c.text(500,247,b,20,white);
-        std::snprintf(b,sizeof b,"%.0f s",a.ageSec); c.text(650,247,b,20,a.ageSec>30?amber:white);
+        std::snprintf(b,sizeof b,"%.0f s",a.ageSec); c.text(650,247,b,20,a.ageSec>30 || f.offline?amber:white);
     } else {
         c.text(500,110,"Select an aircraft",20,white);
         c.text(500,160,"Tap a symbol for details.",16,dim);
     }
     c.line(500,296,780,296,grid,2);
-    c.text(500,311,"Simulated traffic",16,amber);
+    const char* source=ui.mode==FeedMode::Demo?"Simulated traffic":
+        ui.mode==FeedMode::Receiver?"Local readsb receiver":"ADSB.lol snapshot";
+    c.text(500,311,source,16,ui.mode==FeedMode::Demo || f.offline || f.snapshot?amber:dim);
+    if(ui.mode!=FeedMode::Demo && f.snapshotAge>=0) {
+        std::snprintf(b,sizeof b,"Last response: %d%s s",f.snapshotAge,f.snapshotAge==301?"+":"");
+        c.text(500,334,b,16,dim);
+    }
     c.text(500,356,"RANGE",16,dim);
     for(int i=0;i<3;i++) {
         int range=25<<i,x=500+i*96;
@@ -104,3 +135,4 @@ template<class Canvas> void paint(Canvas& c,const Instrument& ui,int angle) {
     }
 }
 }
+

@@ -42,6 +42,31 @@ struct MockHD {
     bool has(const char* s) const { return labels.find(s)!=std::string::npos; }
 };
 
+static void sourceRenderingTests() {
+    using namespace skydar;
+    Instrument ui;
+    ui.refresh(0);
+    ui.selectMode(FeedMode::Receiver);
+    MockHD waiting{};
+    paint(waiting,ui,0);
+    assert(waiting.has("WAIT") && waiting.has("Local readsb receiver") && !waiting.has("DEMO"));
+    LiveBatch batch;
+    batch.observe(0,0,0.1,0,90,0,"TEST01",1200,"abc123");
+    ui.acceptLive(batch,1);
+    MockHD online{};
+    paint(online,ui,0);
+    assert(online.has("LIVE") && online.has("1 TRACKS") && !online.has("Simulated traffic"));
+    ui.failLive(2);
+    MockHD failed{};
+    paint(failed,ui,0);
+    assert(failed.has("OFFLINE") && failed.has("1 STALE"));
+    ui.selectMode(FeedMode::PublicSnapshot);
+    ui.acceptLive(batch,2);
+    MockHD snapshot{};
+    paint(snapshot,ui,0);
+    assert(snapshot.has("SNAPSHOT") && snapshot.has("ADSB.lol snapshot"));
+}
+
 static void instrumentTests() {
     using namespace skydar;
     Instrument ui{};
@@ -86,6 +111,7 @@ static void instrumentTests() {
 
 int main() {
     instrumentTests();
+    sourceRenderingTests();
     using namespace skydar;
 
     Frame f{};
@@ -100,3 +126,4 @@ int main() {
     assert(hdPick(f,480,240)==-1);
     std::puts("P4 landscape tests passed");
 }
+
