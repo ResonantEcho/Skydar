@@ -1,4 +1,6 @@
-# Building Skydar
+# Building Skydar for the round S3
+
+For the primary 4.3-inch ESP32-P4 target, use [P4.md](P4.md). The PlatformIO commands here apply only to the S3.
 
 Use a fresh clone with Bash, Git, Python 3.11 and PlatformIO Core 6.1.18. The first build downloads dependencies and rebuilds parts of ESP-IDF. Start at the repository root.
 

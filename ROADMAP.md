@@ -1,28 +1,21 @@
-# Skydar roadmap
+# Skydar engineering handoff
 
-## Implemented in source
+## Primary build
 
-* Circular north-up display with touch selection and 50 NM radius
-* Offline traffic generator, SVG preview and host checks
-* Optional LAN input from readsb with age filtering, expiry and offline status
-* Opt-in standalone ADSB.lol snapshots with HTTPS, persistent polling interval and age display
-* Separate build checks for upstream, Skydar demo and configured Skydar
+The [Waveshare 4.3-inch P4](hardware/BOM.md) supersedes the proposed 5-inch P4. Resolution is 800 × 480 landscape. Use [ESP-IDF with the 4.3-inch board package](docs/P4.md). The left 480 pixels reuse the original projection and selection logic. The remaining 320 pixels show details and range controls. Keeping a common projection avoids scaling errors on touch.
 
-## Prototype validation
+Implemented in the P4 demo are a six-second sweep, heading symbols, stale markers, range changes, selection by aircraft identity and synthetic traffic. The desktop tests check geometry and interaction. No physical panel or wireless test has been performed.
 
-* Confirm boot, backlight, touch orientation and Wi-Fi behavior on SKU 28169
-* Compare real receiver timestamps and positions against the source
-* Test reconnection and run a 24-hour soak
-* Audit dependency notices and vendor initialization code before redistribution
+## Next work
 
-## Next features
+1. Confirm panel rotation, touch mapping, board revision and memory using the P4 acceptance checklist.
+2. Validate the C6 link on the 4.3-inch board. Preserve factory firmware. Verify clock, HTTPS, DNS and Wi-Fi recovery.
+3. Separate demo input from a live frame source and reuse readsb parsing, the HTTPS budget and expiry policy. Retain visible source attribution. Test stale, empty and invalid responses.
+4. Add private provisioning, measure sustained rendering performance and run a 24-hour soak. Confirm mounting and cable clearances before enclosure design.
+5. Audit dependency versions, vendor code and data attribution before releasing binaries.
 
-* On-device network and location setup with private settings
-* Touch range controls, trails and a selectable moving sweep
-* Clock, weather and enclosure after panel validation
+## Retained S3 baseline
 
-## Handoff, 2026-12-22
+[Run 51139633288](https://github.com/ResonantEcho/Skydar/actions/runs/51139633288) passed for 952f72d. The 2.1-inch S3 builds the demo, LAN and public snapshot modes. The P4 demo shares traffic.h and demo.h but has its own BSP and graphics backend. Avoid treating S3 network tests as P4 hardware evidence.
 
-[Run 51139633288](https://github.com/ResonantEcho/Skydar/actions/runs/51139633288) passed for source 952f72d. Demo, LAN and public snapshot configurations compiled for the 2.1-inch ESP32-S3 LCD. Synthetic decoder, budget, response buffer, geometry and renderer checks passed. No live HTTPS or hardware checks have been performed.
-
-The product can use a rectangular display. See [display options](hardware/BOM.md) and [landscape concept](docs/landscape.svg). Next engineering step is a separate display adapter for the 800 × 480 candidate after confirming its board revision and timing requirements. Preserve the existing build and its tests. Avoid allocating a second full screen just for the sidebar.
+[First 4.3-inch P4 build and desktop checks](https://github.com/ResonantEcho/Skydar/actions/runs/51205395391) passed at 8871eea. See P4.md for build warnings and hardware checks.

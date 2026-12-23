@@ -1,6 +1,20 @@
 # Skydar
 
-A desktop aircraft tracker for the flat Waveshare ESP32-S3-Touch-LCD-2.1 (28169). Experimental firmware for a 480 × 480 round display. For hobby use only. Never use it for navigation or collision avoidance.
+Desktop aircraft tracker for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. For hobby use only. Never use it for navigation or collision avoidance.
+
+![Skydar P4 simulated 50 NM view](docs/p4.svg)
+
+## Primary target · ESP32-P4 4.3-inch
+
+This offline prototype displays simulated aircraft on a 480 × 480 radar with a 320-pixel information panel. Tap a target to show its altitude, distance, ground track and position age. Tap an empty area to clear selection. Choose 25, 50 or 100 nautical miles using the three range buttons.
+
+[Board identification](hardware/BOM.md) · [P4 build and test instructions](docs/P4.md) · [P4 build results](https://github.com/ResonantEcho/Skydar/actions/workflows/p4.yml) · [Roadmap](ROADMAP.md)
+
+Hardware validation and the C6 wireless port are pending. The following network modes currently belong to the S3 build only.
+
+## Secondary target · ESP32-S3 2.1-inch
+
+The original round display uses the Waveshare ESP32-S3-Touch-LCD-2.1 (28169).
 
 ![Simulated 50 nautical mile radar with a selected flight](skydar/preview.svg)
 
@@ -29,8 +43,8 @@ c++ -std=c++17 skydar/desktop.cpp -o /tmp/skydar-preview
 
 ## Source and distribution
 
-Skydar supplies the display content, aircraft geometry, input handling and feed processing. The build retrieves selected display, touch and I/O support from [Capsule Radar v1.10.0](https://github.com/socquique/capsule-radar/tree/4754f86e8a3144b80407a1d1fce68129aedd44ab), copyright 2026 Quique Tortosa (socquique). Its MIT notice is copied into the build directory. Preserve that notice with distributions. See [source notes](docs/UPSTREAM.md). The vendor panel sequence and third-party dependencies still need a distribution review. No release binary is published.
+Skydar supplies the display content, aircraft geometry, input handling and feed processing. The S3 build retrieves selected display, touch and I/O support from [Capsule Radar v1.10.0](https://github.com/socquique/capsule-radar/tree/4754f86e8a3144b80407a1d1fce68129aedd44ab), copyright 2026 Quique Tortosa (socquique). Its MIT notice is copied into the build directory. Preserve that notice with distributions. See [source notes](docs/UPSTREAM.md). The vendor panel sequence and third-party dependencies still need a distribution review. No release binary is published.
 
 ## Standalone internet option
 
-An opt-in build queries ADSB.lol over HTTPS without a local receiver. Expect three-minute snapshots. See [data sources and privacy](docs/DATA-PROVIDERS.md) and [configuration](docs/BUILD.md). The physical target remains the 2.1-inch Waveshare. A [landscape layout study](docs/landscape.svg) explores an 800 × 480 display.
+An opt-in build queries ADSB.lol over HTTPS without a local receiver. Expect three-minute snapshots. See [data sources and privacy](docs/DATA-PROVIDERS.md) and [configuration](docs/BUILD.md).

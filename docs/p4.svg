@@ -1,0 +1,142 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='800' height='480' viewBox='0 0 800 480'><title>Skydar P4 simulated aircraft</title><g font-family='Helvetica,Arial,sans-serif' font-weight='bold' stroke-linecap='round'>
+<rect x='0' y='0' width='480' height='480' fill='#07161e'/>
+<rect x='480' y='0' width='320' height='480' fill='#10242e'/>
+<circle cx='240' cy='240' r='70' fill='none' stroke='#24505a' stroke-width='2'/>
+<circle cx='240' cy='240' r='140' fill='none' stroke='#24505a' stroke-width='2'/>
+<circle cx='240' cy='240' r='210' fill='none' stroke='#24505a' stroke-width='2'/>
+<path d='M30 240L450 240' stroke='#24505a' stroke-width='1'/>
+<path d='M240 30L240 450' stroke='#24505a' stroke-width='1'/>
+<path d='M240 40L240 30' stroke='#99b8c4' stroke-width='2'/>
+<path d='M257 34L258 30' stroke='#24505a' stroke-width='2'/>
+<path d='M275 37L276 33' stroke='#24505a' stroke-width='2'/>
+<path d='M293 41L294 37' stroke='#24505a' stroke-width='2'/>
+<path d='M310 46L311 42' stroke='#24505a' stroke-width='2'/>
+<path d='M327 53L328 49' stroke='#24505a' stroke-width='2'/>
+<path d='M340 66L345 58' stroke='#99b8c4' stroke-width='2'/>
+<path d='M358 71L360 67' stroke='#24505a' stroke-width='2'/>
+<path d='M372 82L374 79' stroke='#24505a' stroke-width='2'/>
+<path d='M385 94L388 91' stroke='#24505a' stroke-width='2'/>
+<path d='M397 107L400 105' stroke='#24505a' stroke-width='2'/>
+<path d='M408 121L412 119' stroke='#24505a' stroke-width='2'/>
+<path d='M413 140L421 135' stroke='#99b8c4' stroke-width='2'/>
+<path d='M426 152L430 151' stroke='#24505a' stroke-width='2'/>
+<path d='M433 169L437 168' stroke='#24505a' stroke-width='2'/>
+<path d='M438 186L442 185' stroke='#24505a' stroke-width='2'/>
+<path d='M442 204L446 203' stroke='#24505a' stroke-width='2'/>
+<path d='M445 222L449 221' stroke='#24505a' stroke-width='2'/>
+<path d='M440 240L450 240' stroke='#99b8c4' stroke-width='2'/>
+<path d='M445 257L449 258' stroke='#24505a' stroke-width='2'/>
+<path d='M442 275L446 276' stroke='#24505a' stroke-width='2'/>
+<path d='M438 293L442 294' stroke='#24505a' stroke-width='2'/>
+<path d='M433 310L437 311' stroke='#24505a' stroke-width='2'/>
+<path d='M426 327L430 328' stroke='#24505a' stroke-width='2'/>
+<path d='M413 340L421 345' stroke='#99b8c4' stroke-width='2'/>
+<path d='M408 358L412 360' stroke='#24505a' stroke-width='2'/>
+<path d='M397 372L400 374' stroke='#24505a' stroke-width='2'/>
+<path d='M385 385L388 388' stroke='#24505a' stroke-width='2'/>
+<path d='M372 397L374 400' stroke='#24505a' stroke-width='2'/>
+<path d='M358 408L360 412' stroke='#24505a' stroke-width='2'/>
+<path d='M340 413L345 421' stroke='#99b8c4' stroke-width='2'/>
+<path d='M327 426L328 430' stroke='#24505a' stroke-width='2'/>
+<path d='M310 433L311 437' stroke='#24505a' stroke-width='2'/>
+<path d='M293 438L294 442' stroke='#24505a' stroke-width='2'/>
+<path d='M275 442L276 446' stroke='#24505a' stroke-width='2'/>
+<path d='M257 445L258 449' stroke='#24505a' stroke-width='2'/>
+<path d='M239 440L239 450' stroke='#99b8c4' stroke-width='2'/>
+<path d='M222 445L221 449' stroke='#24505a' stroke-width='2'/>
+<path d='M204 442L203 446' stroke='#24505a' stroke-width='2'/>
+<path d='M186 438L185 442' stroke='#24505a' stroke-width='2'/>
+<path d='M169 433L168 437' stroke='#24505a' stroke-width='2'/>
+<path d='M152 426L151 430' stroke='#24505a' stroke-width='2'/>
+<path d='M140 413L135 421' stroke='#99b8c4' stroke-width='2'/>
+<path d='M121 408L119 412' stroke='#24505a' stroke-width='2'/>
+<path d='M107 397L105 400' stroke='#24505a' stroke-width='2'/>
+<path d='M94 385L91 388' stroke='#24505a' stroke-width='2'/>
+<path d='M82 372L79 374' stroke='#24505a' stroke-width='2'/>
+<path d='M71 358L67 360' stroke='#24505a' stroke-width='2'/>
+<path d='M66 340L58 345' stroke='#99b8c4' stroke-width='2'/>
+<path d='M53 327L49 328' stroke='#24505a' stroke-width='2'/>
+<path d='M46 310L42 311' stroke='#24505a' stroke-width='2'/>
+<path d='M41 293L37 294' stroke='#24505a' stroke-width='2'/>
+<path d='M37 275L33 276' stroke='#24505a' stroke-width='2'/>
+<path d='M34 257L30 258' stroke='#24505a' stroke-width='2'/>
+<path d='M40 240L30 240' stroke='#99b8c4' stroke-width='2'/>
+<path d='M34 222L30 221' stroke='#24505a' stroke-width='2'/>
+<path d='M37 204L33 203' stroke='#24505a' stroke-width='2'/>
+<path d='M41 186L37 185' stroke='#24505a' stroke-width='2'/>
+<path d='M46 169L42 168' stroke='#24505a' stroke-width='2'/>
+<path d='M53 152L49 151' stroke='#24505a' stroke-width='2'/>
+<path d='M66 140L58 135' stroke='#99b8c4' stroke-width='2'/>
+<path d='M71 121L67 119' stroke='#24505a' stroke-width='2'/>
+<path d='M82 107L79 105' stroke='#24505a' stroke-width='2'/>
+<path d='M94 94L91 91' stroke='#24505a' stroke-width='2'/>
+<path d='M107 82L105 79' stroke='#24505a' stroke-width='2'/>
+<path d='M121 71L119 67' stroke='#24505a' stroke-width='2'/>
+<path d='M139 66L134 58' stroke='#99b8c4' stroke-width='2'/>
+<path d='M152 53L151 49' stroke='#24505a' stroke-width='2'/>
+<path d='M169 46L168 42' stroke='#24505a' stroke-width='2'/>
+<path d='M186 41L185 37' stroke='#24505a' stroke-width='2'/>
+<path d='M204 37L203 33' stroke='#24505a' stroke-width='2'/>
+<path d='M222 34L221 30' stroke='#24505a' stroke-width='2'/>
+<path d='M240 240L417 129' stroke='#277967' stroke-width='2'/>
+<circle cx='240' cy='240' r='5' fill='none' stroke='#e0f3f6' stroke-width='2'/>
+<text x='233' y='21' font-size='16' fill='#e0f3f6'>N</text>
+<text x='233' y='473' font-size='16' fill='#99b8c4'>S</text>
+<text x='6' y='246' font-size='16' fill='#99b8c4'>W</text>
+<text x='458' y='246' font-size='16' fill='#99b8c4'>E</text>
+<text x='18' y='37' font-size='20' fill='#e0f3f6'>SKYDAR</text>
+<text x='400' y='34' font-size='16' fill='#ffc466'>DEMO</text>
+<path d='M203 223L187 241' stroke='#68ceff' stroke-width='3'/>
+<path d='M198 229L201 242' stroke='#68ceff' stroke-width='3'/>
+<path d='M198 229L184 227' stroke='#68ceff' stroke-width='3'/>
+<path d='M186 237L191 242' stroke='#68ceff' stroke-width='3'/>
+<circle cx='195' cy='233' r='17' fill='none' stroke='#68ceff' stroke-width='2'/>
+<path d='M281 324L260 312' stroke='#58edbb' stroke-width='3'/>
+<path d='M274 320L262 326' stroke='#58edbb' stroke-width='3'/>
+<path d='M274 320L272 306' stroke='#58edbb' stroke-width='3'/>
+<path d='M263 310L260 317' stroke='#58edbb' stroke-width='3'/>
+<path d='M126 284L136 263' stroke='#58edbb' stroke-width='3'/>
+<path d='M129 277L123 265' stroke='#58edbb' stroke-width='3'/>
+<path d='M129 277L143 274' stroke='#58edbb' stroke-width='3'/>
+<path d='M139 266L132 263' stroke='#58edbb' stroke-width='3'/>
+<path d='M330 178L348 194' stroke='#58edbb' stroke-width='3'/>
+<path d='M336 183L349 180' stroke='#58edbb' stroke-width='3'/>
+<path d='M336 183L335 197' stroke='#58edbb' stroke-width='3'/>
+<path d='M344 195L349 189' stroke='#58edbb' stroke-width='3'/>
+<path d='M145 132L122 133' stroke='#58edbb' stroke-width='3'/>
+<path d='M137 132L130 144' stroke='#58edbb' stroke-width='3'/>
+<path d='M137 132L129 122' stroke='#58edbb' stroke-width='3'/>
+<path d='M123 129L124 137' stroke='#58edbb' stroke-width='3'/>
+<path d='M226 92L247 80' stroke='#ffc466' stroke-width='3'/>
+<path d='M233 88L235 74' stroke='#ffc466' stroke-width='3'/>
+<path d='M233 88L246 94' stroke='#ffc466' stroke-width='3'/>
+<path d='M247 84L243 78' stroke='#ffc466' stroke-width='3'/>
+<path d='M225 99L251 73' stroke='#ffc466' stroke-width='2'/>
+<path d='M407 265L399 242' stroke='#58edbb' stroke-width='3'/>
+<path d='M404 257L391 253' stroke='#58edbb' stroke-width='3'/>
+<path d='M404 257L412 246' stroke='#58edbb' stroke-width='3'/>
+<path d='M404 243L396 245' stroke='#58edbb' stroke-width='3'/>
+<text x='20' y='452' font-size='16' fill='#e0f3f6'>7 TRACKS</text>
+<text x='386' y='452' font-size='16' fill='#ffc466'>1 STALE</text>
+<text x='500' y='44' font-size='16' fill='#99b8c4'>AIRCRAFT</text>
+<text x='672' y='44' font-size='16' fill='#99b8c4'>NORTH UP</text>
+<path d='M500 59L780 59' stroke='#24505a' stroke-width='2'/>
+<text x='500' y='106' font-size='28' fill='#68ceff'>SIM101</text>
+<text x='500' y='157' font-size='16' fill='#99b8c4'>ALTITUDE</text>
+<text x='650' y='157' font-size='16' fill='#99b8c4'>DISTANCE</text>
+<text x='500' y='186' font-size='20' fill='#e0f3f6'>4200 ft</text>
+<text x='650' y='186' font-size='20' fill='#e0f3f6'>10.8 NM</text>
+<text x='500' y='238' font-size='16' fill='#99b8c4'>TRACK</text>
+<text x='650' y='238' font-size='16' fill='#99b8c4'>POSITION AGE</text>
+<text x='500' y='267' font-size='20' fill='#e0f3f6'>042 deg</text>
+<text x='650' y='267' font-size='20' fill='#e0f3f6'>1 s</text>
+<path d='M500 296L780 296' stroke='#24505a' stroke-width='2'/>
+<text x='500' y='327' font-size='16' fill='#ffc466'>Simulated traffic</text>
+<text x='500' y='372' font-size='16' fill='#99b8c4'>RANGE</text>
+<rect x='500' y='392' width='88' height='54' fill='#24505a'/>
+<text x='513' y='426' font-size='16' fill='#e0f3f6'>25 NM</text>
+<rect x='596' y='392' width='88' height='54' fill='#58edbb'/>
+<text x='609' y='426' font-size='16' fill='#07161e'>50 NM</text>
+<rect x='692' y='392' width='88' height='54' fill='#24505a'/>
+<text x='705' y='426' font-size='16' fill='#e0f3f6'>100 NM</text>
+</g></svg>
