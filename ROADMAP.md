@@ -1,5 +1,7 @@
 # Skydar engineering handoff
 
+[Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
+
 ## Primary build
 
 The [Waveshare 4.3-inch P4](hardware/BOM.md) supersedes the proposed 5-inch P4. Resolution is 800 × 480 landscape. Use [ESP-IDF with the 4.3-inch board package](docs/P4.md). The left 480 pixels reuse the original projection and selection logic. The remaining 320 pixels show details and range controls. Keeping a common projection avoids scaling errors on touch.
@@ -8,8 +10,8 @@ Implemented in the P4 demo are a six-second sweep, heading symbols, stale marker
 
 ## Next work
 
-1. Confirm panel rotation, touch mapping, board revision and memory using the P4 acceptance checklist.
-2. Validate the C6 link on the 4.3-inch board. Preserve factory firmware. Verify clock, HTTPS, DNS and Wi-Fi recovery.
+1. Prioritize C6 connectivity and the aircraft API port. Preserve factory firmware. Verify clock, HTTPS, DNS and Wi-Fi recovery.
+2. In parallel, confirm panel rotation, touch mapping, board revision and memory when the board is available. Use the P4 acceptance checklist.
 3. Separate demo input from a live frame source and reuse readsb parsing, the HTTPS budget and expiry policy. Retain visible source attribution. Test stale, empty and invalid responses.
 4. Add private provisioning, measure sustained rendering performance and run a 24-hour soak. Confirm mounting and cable clearances before enclosure design.
 5. Audit dependency versions, vendor code and data attribution before releasing binaries.

@@ -1,5 +1,7 @@
 # Skydar
 
+[Current decisions and project history](docs/PROJECT.md) · [Engineering handoff](ROADMAP.md)
+
 Desktop aircraft tracker for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. For hobby use only. Never use it for navigation or collision avoidance.
 
 ![Skydar P4 simulated 50 NM view](docs/p4.svg)
