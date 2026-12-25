@@ -12,21 +12,10 @@
 <text x='440' y='453' font-size='20' fill='#e0f3f6'>7 days</text>
 <rect x='600' y='410' width='200' height='70' fill='#102b37'/>
 <text x='640' y='453' font-size='20' fill='#e0f3f6'>Air quality</text>
-<circle cx='158' cy='177' r='43' fill='none' stroke='#ffc466' stroke-width='5'/>
-<path d='M212 177L228 177' stroke='#ffc466' stroke-width='4'/>
-<path d='M204 204L218 212' stroke='#ffc466' stroke-width='4'/>
-<path d='M185 223L193 237' stroke='#ffc466' stroke-width='4'/>
-<path d='M158 231L158 247' stroke='#ffc466' stroke-width='4'/>
-<path d='M131 223L123 237' stroke='#ffc466' stroke-width='4'/>
-<path d='M111 204L97 212' stroke='#ffc466' stroke-width='4'/>
-<path d='M104 177L88 177' stroke='#ffc466' stroke-width='4'/>
-<path d='M111 149L97 141' stroke='#ffc466' stroke-width='4'/>
-<path d='M131 130L123 116' stroke='#ffc466' stroke-width='4'/>
-<path d='M158 123L158 107' stroke='#ffc466' stroke-width='4'/>
-<path d='M185 130L193 116' stroke='#ffc466' stroke-width='4'/>
-<path d='M204 150L218 142' stroke='#ffc466' stroke-width='4'/>
-<text x='90' y='298' font-size='28' fill='#e0f3f6'>62 F   Clear</text>
-<text x='90' y='344' font-size='20' fill='#a1c1ce'>Feels like 61 F</text>
+<circle cx='154' cy='184' r='82' fill='none' stroke='#68ceff' stroke-width='4'/>
+<text x='106' y='195' font-size='28' fill='#e0f3f6'>62 F</text>
+<text x='52' y='317' font-size='28' fill='#e0f3f6'>Clear</text>
+<text x='52' y='359' font-size='20' fill='#a1c1ce'>Feels like 61 F</text>
 <rect x='340' y='96' width='204' height='87' fill='#102b37'/>
 <text x='356' y='122' font-size='16' fill='#a1c1ce'>High / low</text>
 <text x='356' y='160' font-size='20' fill='#e0f3f6'>65 / 42 F</text>
@@ -35,14 +24,14 @@
 <text x='576' y='160' font-size='20' fill='#e0f3f6'>53%</text>
 <rect x='340' y='196' width='204' height='87' fill='#102b37'/>
 <text x='356' y='222' font-size='16' fill='#a1c1ce'>Wind</text>
-<text x='356' y='260' font-size='20' fill='#e0f3f6'>NW  8 mph</text>
+<text x='356' y='260' font-size='20' fill='#e0f3f6'>8 mph</text>
 <rect x='560' y='196' width='204' height='87' fill='#102b37'/>
 <text x='576' y='222' font-size='16' fill='#a1c1ce'>Pressure</text>
-<text x='576' y='260' font-size='20' fill='#e0f3f6'>30.08 inHg</text>
+<text x='576' y='260' font-size='20' fill='#e0f3f6'>1019 hPa</text>
 <rect x='340' y='296' width='204' height='87' fill='#102b37'/>
-<text x='356' y='322' font-size='16' fill='#a1c1ce'>Visibility</text>
-<text x='356' y='360' font-size='20' fill='#e0f3f6'>10 mi</text>
+<text x='356' y='322' font-size='16' fill='#a1c1ce'>Rain chance</text>
+<text x='356' y='360' font-size='20' fill='#e0f3f6'>0%</text>
 <rect x='560' y='296' width='204' height='87' fill='#102b37'/>
-<text x='576' y='322' font-size='16' fill='#a1c1ce'>Sunset</text>
-<text x='576' y='360' font-size='20' fill='#e0f3f6'>5:12 PM</text>
+<text x='576' y='322' font-size='16' fill='#a1c1ce'>Tomorrow</text>
+<text x='576' y='360' font-size='20' fill='#e0f3f6'>66 / 46 F</text>
 </g></svg>

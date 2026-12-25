@@ -15,11 +15,11 @@
 <circle cx='180' cy='235' r='122' fill='none' stroke='#102b37' stroke-width='16'/>
 <circle cx='180' cy='235' r='104' fill='none' stroke='#58edbb' stroke-width='3'/>
 <text x='144' y='182' font-size='16' fill='#a1c1ce'>US AQI</text>
-<text x='161' y='246' font-size='28' fill='#e0f3f6'>38</text>
-<text x='152' y='290' font-size='20' fill='#58edbb'>Good</text>
+<text x='151' y='246' font-size='28' fill='#e0f3f6'>38</text>
+<text x='160' y='286' font-size='16' fill='#58edbb'>Good</text>
 <text x='355' y='136' font-size='20' fill='#a1c1ce'>Fine particles</text>
-<text x='355' y='181' font-size='28' fill='#e0f3f6'>PM2.5     6.8 ug/m3</text>
+<text x='355' y='181' font-size='28' fill='#e0f3f6'>PM2.5   6.8 ug/m3</text>
 <path d='M355 217L755 217' stroke='#102b37' stroke-width='2'/>
 <text x='355' y='265' font-size='20' fill='#a1c1ce'>Ozone</text>
-<text x='355' y='310' font-size='28' fill='#e0f3f6'>31 ppb</text>
+<text x='355' y='310' font-size='28' fill='#e0f3f6'>60.0 ug/m3</text>
 </g></svg>

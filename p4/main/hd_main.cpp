@@ -1,4 +1,8 @@
 #include <board_start.h>
+#if defined(SKYDAR_CROW) && __has_include("local.h")
+#include "local.h"
+#endif
+#include <ctime>
 #include "station.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -52,6 +56,14 @@ int angle;
 void tick(lv_timer_t* timer) {
     auto screen=static_cast<lv_obj_t*>(lv_timer_get_user_data(timer));
     auto ms=esp_timer_get_time()/1000;
+#ifdef SKYDAR_CROW
+    if(ui.online) {
+        auto now=std::time(nullptr);
+        bool changed=station_read(ui.data);
+        if(changed || now/60!=ui.now/60) lv_obj_invalidate(screen);
+        ui.now=now;
+    }
+#endif
     if(ui.page!=skydar::Radar) return;
     unsigned seconds=ms/1000;
     angle=(ms%6000)*360/6000;
@@ -81,6 +93,11 @@ extern "C" void app_main() {
     lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(screen,LV_OBJ_FLAG_CLICKABLE);
     ui.radar.refresh(0);
+#if defined(SKYDAR_CROW) && defined(SKYDAR_SSID)
+    ui.online=true;
+    ui.data={};
+    ui.failed=!station_start(SKYDAR_SSID,SKYDAR_PASS);
+#endif
     lv_obj_add_event_cb(screen,[](lv_event_t* e) {
         Display display{lv_event_get_layer(e)};
         skydar::render(display,ui,angle);

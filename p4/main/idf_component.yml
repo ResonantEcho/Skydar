@@ -1,3 +1,5 @@
 dependencies:
   idf: ">=5.5.5,<6.0.0"
   lvgl/lvgl: "9.5.0"
+  espressif/esp_hosted: "2.7.4"
+  espressif/esp_wifi_remote: "0.16.3"
