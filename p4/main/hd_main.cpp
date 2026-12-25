@@ -1,4 +1,4 @@
-#include "board_start.h"
+#include <board_start.h>
 #include "hd.h"
 #include "esp_timer.h"
 #include "esp_log.h"
@@ -94,4 +94,5 @@ extern "C" void app_main() {
     lv_timer_create(tick,100,screen);
     lv_obj_invalidate(screen);
     unlock_panel();
+    run_panel();
 }
