@@ -44,6 +44,7 @@ jobs:
           idf.py set-target esp32p4
           idf.py build
           idf.py size
+          if grep -aFq 'ci-no-network' build/skydar_p4.bin; then exit 1; fi
       - uses: actions/upload-artifact@v6
         with:
           name: skydar-crowpanel-5-p4-demo
@@ -61,8 +62,12 @@ jobs:
         run: |
           source "$IDF_PATH/export.sh"
           printf '%s\n' '#define SKYDAR_SSID "ci-no-network"' '#define SKYDAR_PASS "dummy-test-only"' > main/local.h
-          touch main/hd_main.cpp
+          cp build/skydar_p4.bin /tmp/demo.bin
+          idf.py -DSKYDAR_CONNECT=ON reconfigure
           idf.py build
+          if cmp -s /tmp/demo.bin build/skydar_p4.bin; then exit 1; fi
+          grep -aFq 'ci-no-network' build/skydar_p4.bin
+          grep -aFq 'https://api.open-meteo.com' build/skydar_p4.bin
           grep -q '^CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=20$' sdkconfig
           grep -q '^CONFIG_ESP_HOSTED_SDIO_PIN_CMD=54$' sdkconfig
           grep -q '^CONFIG_SLAVE_IDF_TARGET_ESP32C6=y$' sdkconfig

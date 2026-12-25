@@ -1,5 +1,5 @@
 #include <board_start.h>
-#if defined(SKYDAR_CROW) && __has_include("local.h")
+#ifdef SKYDAR_CONNECT
 #include "local.h"
 #endif
 #include <ctime>
@@ -93,7 +93,7 @@ extern "C" void app_main() {
     lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(screen,LV_OBJ_FLAG_CLICKABLE);
     ui.radar.refresh(0);
-#if defined(SKYDAR_CROW) && defined(SKYDAR_SSID)
+#ifdef SKYDAR_CONNECT
     ui.online=true;
     ui.data={};
     ui.failed=!station_start(SKYDAR_SSID,SKYDAR_PASS);
