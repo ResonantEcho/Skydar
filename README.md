@@ -2,17 +2,23 @@
 
 [Current decisions and project history](docs/PROJECT.md) · [Engineering handoff](ROADMAP.md)
 
-Desktop aircraft tracker for the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3**. For hobby use only. Never use it for navigation or collision avoidance.
+Desktop aircraft and weather display for the **Elecrow CrowPanel Advance 5-inch ESP32-P4**. For hobby use only. Never use it for navigation or collision avoidance.
 
 ![Skydar P4 simulated 50 NM view](docs/p4.svg)
 
-## Primary target · ESP32-P4 4.3-inch
+## Primary target · CrowPanel P4 5-inch
 
-This offline prototype displays simulated aircraft on a 480 × 480 radar with a 320-pixel information panel. Tap a target to show its altitude, distance, ground track and position age. Tap an empty area to clear selection. Choose 25, 50 or 100 nautical miles using the three range buttons.
+The radar demo displays simulated aircraft on a 480 × 480 radar with a 320-pixel information panel. Tap a target to show its altitude, distance, ground track and position age. Tap an empty area to clear selection. Choose 25, 50 or 100 nautical miles using the three range buttons.
 
 [Board identification](hardware/BOM.md) · [P4 build and test instructions](docs/P4.md) · [P4 build results](https://github.com/ResonantEcho/Skydar/actions/workflows/p4.yml) · [Roadmap](ROADMAP.md)
 
-Hardware validation and the C6 wireless port are pending. The following network modes currently belong to the S3 build only.
+Swipe between Radar, Weather, 7 days and Air quality. Tap Weather from the radar sidebar or select a day to inspect the forecast. All previews below use examples.
+
+| Weather | Seven days | Air quality |
+| :--- | :--- | :--- |
+| ![Current conditions](docs/p41.svg) | ![Seven days](docs/p42.svg) | ![Air quality](docs/p43.svg) |
+
+The default build is offline. The [private network option](docs/P4.md) adds Open-Meteo weather and CAMS modeled air quality for Modesto. P4 aircraft remain simulated. Physical validation and live aircraft integration are pending. The [legacy Waveshare target](docs/WAVESHARE.md) remains separate.
 
 ## Secondary target · ESP32-S3 2.1-inch
 
@@ -47,6 +53,6 @@ c++ -std=c++17 skydar/desktop.cpp -o /tmp/skydar-preview
 
 Skydar supplies the display content, aircraft geometry, input handling and feed processing. The S3 build retrieves selected display, touch and I/O support from [Capsule Radar v1.10.0](https://github.com/socquique/capsule-radar/tree/4754f86e8a3144b80407a1d1fce68129aedd44ab), copyright 2026 Quique Tortosa (socquique). Its MIT notice is copied into the build directory. Preserve that notice with distributions. See [source notes](docs/UPSTREAM.md). The vendor panel sequence and third-party dependencies still need a distribution review. No release binary is published.
 
-## Standalone internet option
+## S3 standalone internet option
 
 An opt-in build queries ADSB.lol over HTTPS without a local receiver. Expect three-minute snapshots. See [data sources and privacy](docs/DATA-PROVIDERS.md) and [configuration](docs/BUILD.md).

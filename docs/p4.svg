@@ -131,7 +131,7 @@
 <text x='500' y='267' font-size='20' fill='#e0f3f6'>042 deg</text>
 <text x='650' y='267' font-size='20' fill='#e0f3f6'>1 s</text>
 <path d='M500 296L780 296' stroke='#24505a' stroke-width='2'/>
-<text x='500' y='327' font-size='16' fill='#ffc466'>DEMO    Weather &gt;</text>
+<text x='500' y='327' font-size='16' fill='#ffc466'>Weather &gt;</text>
 <text x='500' y='372' font-size='16' fill='#99b8c4'>RANGE</text>
 <rect x='500' y='392' width='88' height='54' fill='#24505a'/>
 <text x='513' y='426' font-size='16' fill='#e0f3f6'>25 NM</text>

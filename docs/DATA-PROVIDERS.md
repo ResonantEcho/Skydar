@@ -15,3 +15,7 @@ The v2 parser accepts ac arrays with seconds or milliseconds in now. Fixtures co
 ## Local receiver
 
 A configured readsb server provides frequent updates on a trusted LAN. This mode polls every five seconds after completion and expects aircraft arrays. No failover to external services occurs. See [build instructions](BUILD.md).
+
+## CrowPanel environmental data
+
+The optional personal build uses [Open-Meteo forecast](https://open-meteo.com/en/docs) and [Open-Meteo air quality](https://open-meteo.com/en/docs/air-quality-api) with CAMS ENSEMBLE attribution. These are modeled values. US AQI is a regional estimate, separate from a local AirNow monitoring station. Source coordinates and IP address reach the providers, and time synchronization uses pool.ntp.org. Attribution is shown in the connected interface. Values are rounded, formatted and plotted by Skydar. See [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [service terms](https://open-meteo.com/en/terms). Review commercial API and upstream data rights before distribution or fleet use.

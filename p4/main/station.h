@@ -105,7 +105,7 @@ template<class C> void render(C& c,const Station& s,int angle) {
     } else {
         c.circle(180,235,122,panel,16);
         constexpr unsigned colors[]={mint,gold,0xff9840,0xff6570,0xce99ff,0xff7599};
-        const char* levels[]={"Good","Moderate","Sensitive groups","Unhealthy","Very unhealthy","Hazardous"};
+        const char* levels[]={"Good","Moderate","Unhealthy (SG)","Unhealthy","Very unhealthy","Hazardous"};
         int k=category(a.aqi);
         c.circle(180,235,104,colors[k],3);
         c.text(144,166,"US AQI",16,dim);

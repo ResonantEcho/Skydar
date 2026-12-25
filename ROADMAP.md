@@ -4,9 +4,9 @@
 
 ## Primary build
 
-The [Waveshare 4.3-inch P4](hardware/BOM.md) supersedes the proposed 5-inch P4. Resolution is 800 × 480 landscape. Use [ESP-IDF with the 4.3-inch board package](docs/P4.md). The left 480 pixels reuse the original projection and selection logic. The remaining 320 pixels show details and range controls. Keeping a common projection avoids scaling errors on touch.
+The [Elecrow CrowPanel Advance 5-inch P4](hardware/BOM.md) is primary as of December 24, 2026. The [ESP-IDF project](docs/P4.md) uses native landscape RGB, GT911 input and an STC8 backlight. The separate Waveshare project retains the earlier MIPI display adapter.
 
-Implemented in the P4 demo are a six-second sweep, heading symbols, stale markers, range changes, selection by aircraft identity and synthetic traffic. The desktop tests check geometry and interaction. No physical panel or wireless test has been performed.
+The four pages share one renderer with desktop previews. Simulated traffic and range selection remain independent from the optional connected weather, seven-day and air quality pages. Host tests cover navigation and response validation. Hardware validation remains open.
 
 ## Next work
 
@@ -15,6 +15,7 @@ Implemented in the P4 demo are a six-second sweep, heading symbols, stale marker
 3. Separate demo input from a live frame source and reuse readsb parsing, the HTTPS budget and expiry policy. Retain visible source attribution. Test stale, empty and invalid responses.
 4. Add private provisioning, measure sustained rendering performance and run a 24-hour soak. Confirm mounting and cable clearances before enclosure design.
 5. Audit dependency versions, vendor code and data attribution before releasing binaries.
+6. Add configurable location and units, dashboard, aviation observations and forecasts, clock, screen rotation and settings. Evaluate AirNow for observed AQI separately from modeled data.
 
 ## Retained S3 baseline
 
