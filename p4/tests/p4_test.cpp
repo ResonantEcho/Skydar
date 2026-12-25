@@ -2,7 +2,7 @@
 #undef NDEBUG
 #endif
 #include "p4_model.h"
-#include "hd.h"
+#include "station.h"
 #include <string>
 #include <cassert>
 #include <cstdio>
@@ -88,6 +88,36 @@ int main() {
     instrumentTests();
     using namespace skydar;
 
+    Station s;
+    s.radar.refresh(0);
+    s.release(714,420,714,420);
+    assert(s.radar.f.rangeNm==100);
+    std::string selected=s.radar.key;
+    s.release(600,400,520,300);
+    assert(s.page==Radar);
+    for(int i=1;i<=Pages;i++) {
+        s.release(714,420,550,419);
+        assert(s.page==i%Pages);
+        MockHD c{};
+        render(c,s,0);
+        assert(c.has(i==Pages?"DEMO":"SIMULATED DATA"));
+    }
+    assert(s.radar.f.rangeNm==100 && selected==s.radar.key);
+    s.release(45,200,310,200);
+    assert(s.page==Air);
+    s.release(430,440,430,440);
+    assert(s.page==Week);
+    for(int i=0;i<7;i++) {
+        s.release(50+i*110,180,50+i*110,180);
+        assert(s.day==i);
+        MockHD c{};
+        render(c,s,22);
+        assert(c.has("Rain chance"));
+    }
+    s.release(0,410,0,410);
+    assert(s.page==Radar);
+    s.release(510,320,510,320);
+    assert(s.page==Weather);
     Frame f{};
     assert(add(f,0,0,0,0,0,0,"SAME",1000,"abc123"));
     assert(hdPick(f,264,240)==0 && hdPick(f,265,240)==-1);

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build 4.3 inch panel with ESP-IDF
+      - name: Build 5 inch CrowPanel with ESP-IDF
         shell: bash
         working-directory: p4
         run: |

@@ -1,0 +1,65 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='800' height='480' viewBox='0 0 800 480'><title>Skydar P4 simulated station</title><g font-family='Helvetica,Arial,sans-serif' font-weight='bold' stroke-linecap='round'>
+<rect x='0' y='0' width='800' height='480' fill='#07161e'/>
+<text x='28' y='44' font-size='20' fill='#58edbb'>SKYDAR</text>
+<text x='162' y='44' font-size='20' fill='#e0f3f6'>7 days</text>
+<text x='580' y='42' font-size='16' fill='#ffc466'>SIMULATED DATA</text>
+<path d='M24 70L776 70' stroke='#102b37' stroke-width='2'/>
+<rect x='0' y='410' width='200' height='70' fill='#102b37'/>
+<text x='40' y='453' font-size='20' fill='#e0f3f6'>Radar</text>
+<rect x='200' y='410' width='200' height='70' fill='#102b37'/>
+<text x='240' y='453' font-size='20' fill='#e0f3f6'>Weather</text>
+<rect x='400' y='410' width='200' height='70' fill='#58edbb'/>
+<text x='440' y='453' font-size='20' fill='#07161e'>7 days</text>
+<rect x='600' y='410' width='200' height='70' fill='#102b37'/>
+<text x='640' y='453' font-size='20' fill='#e0f3f6'>Air quality</text>
+<rect x='15' y='100' width='104' height='235' fill='#1b4452'/>
+<text x='41' y='135' font-size='20' fill='#e0f3f6'>Mon</text>
+<path d='M67 160L67 252' stroke='#68ceff' stroke-width='7'/>
+<path d='M67 160L67 206' stroke='#ffc466' stroke-width='7'/>
+<text x='54' y='151' font-size='16' fill='#ffc466'>65</text>
+<text x='54' y='276' font-size='16' fill='#68ceff'>42</text>
+<text x='47' y='319' font-size='16' fill='#58edbb'>0%</text>
+<rect x='125' y='100' width='104' height='235' fill='#102b37'/>
+<text x='151' y='135' font-size='20' fill='#e0f3f6'>Tue</text>
+<path d='M177 156L177 236' stroke='#68ceff' stroke-width='7'/>
+<path d='M177 156L177 196' stroke='#ffc466' stroke-width='7'/>
+<text x='164' y='147' font-size='16' fill='#ffc466'>66</text>
+<text x='164' y='260' font-size='16' fill='#68ceff'>46</text>
+<text x='157' y='319' font-size='16' fill='#58edbb'>10%</text>
+<rect x='235' y='100' width='104' height='235' fill='#102b37'/>
+<text x='261' y='135' font-size='20' fill='#e0f3f6'>Wed</text>
+<path d='M287 176L287 240' stroke='#68ceff' stroke-width='7'/>
+<path d='M287 176L287 208' stroke='#ffc466' stroke-width='7'/>
+<text x='274' y='167' font-size='16' fill='#ffc466'>61</text>
+<text x='274' y='264' font-size='16' fill='#68ceff'>45</text>
+<text x='267' y='319' font-size='16' fill='#58edbb'>40%</text>
+<rect x='345' y='100' width='104' height='235' fill='#102b37'/>
+<text x='371' y='135' font-size='20' fill='#e0f3f6'>Thu</text>
+<path d='M397 196L397 260' stroke='#68ceff' stroke-width='7'/>
+<path d='M397 196L397 228' stroke='#ffc466' stroke-width='7'/>
+<text x='384' y='187' font-size='16' fill='#ffc466'>56</text>
+<text x='384' y='284' font-size='16' fill='#68ceff'>40</text>
+<text x='377' y='319' font-size='16' fill='#58edbb'>80%</text>
+<rect x='455' y='100' width='104' height='235' fill='#102b37'/>
+<text x='481' y='135' font-size='20' fill='#e0f3f6'>Fri</text>
+<path d='M507 184L507 256' stroke='#68ceff' stroke-width='7'/>
+<path d='M507 184L507 220' stroke='#ffc466' stroke-width='7'/>
+<text x='494' y='175' font-size='16' fill='#ffc466'>59</text>
+<text x='494' y='280' font-size='16' fill='#68ceff'>41</text>
+<text x='487' y='319' font-size='16' fill='#58edbb'>25%</text>
+<rect x='565' y='100' width='104' height='235' fill='#102b37'/>
+<text x='591' y='135' font-size='20' fill='#e0f3f6'>Sat</text>
+<path d='M617 168L617 248' stroke='#68ceff' stroke-width='7'/>
+<path d='M617 168L617 208' stroke='#ffc466' stroke-width='7'/>
+<text x='604' y='159' font-size='16' fill='#ffc466'>63</text>
+<text x='604' y='272' font-size='16' fill='#68ceff'>43</text>
+<text x='597' y='319' font-size='16' fill='#58edbb'>5%</text>
+<rect x='675' y='100' width='104' height='235' fill='#102b37'/>
+<text x='701' y='135' font-size='20' fill='#e0f3f6'>Sun</text>
+<path d='M727 152L727 236' stroke='#68ceff' stroke-width='7'/>
+<path d='M727 152L727 194' stroke='#ffc466' stroke-width='7'/>
+<text x='714' y='143' font-size='16' fill='#ffc466'>67</text>
+<text x='714' y='260' font-size='16' fill='#68ceff'>46</text>
+<text x='707' y='319' font-size='16' fill='#58edbb'>0%</text>
+<text x='35' y='378' font-size='20' fill='#e0f3f6'>Mon      High 65 F     Low 42 F     Rain chance 0%</text>
+</g></svg>

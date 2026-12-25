@@ -1,0 +1,25 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='800' height='480' viewBox='0 0 800 480'><title>Skydar P4 simulated station</title><g font-family='Helvetica,Arial,sans-serif' font-weight='bold' stroke-linecap='round'>
+<rect x='0' y='0' width='800' height='480' fill='#07161e'/>
+<text x='28' y='44' font-size='20' fill='#58edbb'>SKYDAR</text>
+<text x='162' y='44' font-size='20' fill='#e0f3f6'>Air quality</text>
+<text x='580' y='42' font-size='16' fill='#ffc466'>SIMULATED DATA</text>
+<path d='M24 70L776 70' stroke='#102b37' stroke-width='2'/>
+<rect x='0' y='410' width='200' height='70' fill='#102b37'/>
+<text x='40' y='453' font-size='20' fill='#e0f3f6'>Radar</text>
+<rect x='200' y='410' width='200' height='70' fill='#102b37'/>
+<text x='240' y='453' font-size='20' fill='#e0f3f6'>Weather</text>
+<rect x='400' y='410' width='200' height='70' fill='#102b37'/>
+<text x='440' y='453' font-size='20' fill='#e0f3f6'>7 days</text>
+<rect x='600' y='410' width='200' height='70' fill='#58edbb'/>
+<text x='640' y='453' font-size='20' fill='#07161e'>Air quality</text>
+<circle cx='180' cy='235' r='122' fill='none' stroke='#102b37' stroke-width='16'/>
+<circle cx='180' cy='235' r='104' fill='none' stroke='#58edbb' stroke-width='3'/>
+<text x='144' y='182' font-size='16' fill='#a1c1ce'>US AQI</text>
+<text x='161' y='246' font-size='28' fill='#e0f3f6'>38</text>
+<text x='152' y='290' font-size='20' fill='#58edbb'>Good</text>
+<text x='355' y='136' font-size='20' fill='#a1c1ce'>Fine particles</text>
+<text x='355' y='181' font-size='28' fill='#e0f3f6'>PM2.5     6.8 ug/m3</text>
+<path d='M355 217L755 217' stroke='#102b37' stroke-width='2'/>
+<text x='355' y='265' font-size='20' fill='#a1c1ce'>Ozone</text>
+<text x='355' y='310' font-size='28' fill='#e0f3f6'>31 ppb</text>
+</g></svg>

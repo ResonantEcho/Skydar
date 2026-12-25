@@ -7,3 +7,7 @@ local.h
 /p4/managed_components/
 /p4/sdkconfig
 /p4/sdkconfig.old
+/waveshare/build/
+/waveshare/managed_components/
+/waveshare/sdkconfig
+/waveshare/sdkconfig.old

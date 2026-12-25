@@ -93,7 +93,7 @@ template<class Canvas> void paint(Canvas& c,const Instrument& ui,int angle) {
         c.text(500,160,"Tap a symbol for details.",16,dim);
     }
     c.line(500,296,780,296,grid,2);
-    c.text(500,311,"Simulated traffic",16,amber);
+    c.text(500,311,"DEMO    Weather >",16,amber);
     c.text(500,356,"RANGE",16,dim);
     for(int i=0;i<3;i++) {
         int range=25<<i,x=500+i*96;

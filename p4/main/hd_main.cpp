@@ -1,11 +1,12 @@
 #include <board_start.h>
-#include "hd.h"
+#include "station.h"
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "lvgl.h"
 
 namespace {
-skydar::Instrument ui;
+skydar::Station ui;
+lv_point_t origin;
 struct Display {
     lv_layer_t* layer;
     void box(int x,int y,int w,int h,unsigned rgb) {
@@ -51,10 +52,11 @@ int angle;
 void tick(lv_timer_t* timer) {
     auto screen=static_cast<lv_obj_t*>(lv_timer_get_user_data(timer));
     auto ms=esp_timer_get_time()/1000;
+    if(ui.page!=skydar::Radar) return;
     unsigned seconds=ms/1000;
     angle=(ms%6000)*360/6000;
-    if(ui.seconds!=seconds) {
-        ui.refresh(seconds);
+    if(ui.radar.seconds!=seconds) {
+        ui.radar.refresh(seconds);
         lv_obj_invalidate(screen);
     } else {
         lv_area_t area{25,25,455,455};
@@ -78,19 +80,23 @@ extern "C" void app_main() {
     auto screen=lv_screen_active();
     lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(screen,LV_OBJ_FLAG_CLICKABLE);
-    ui.refresh(0);
+    ui.radar.refresh(0);
     lv_obj_add_event_cb(screen,[](lv_event_t* e) {
         Display display{lv_event_get_layer(e)};
-        skydar::paint(display,ui,angle);
+        skydar::render(display,ui,angle);
     },LV_EVENT_DRAW_MAIN,nullptr);
-    lv_obj_add_event_cb(screen,[](lv_event_t* e) {
+    auto pointer=[](lv_event_t* e) {
         auto input=lv_indev_active();
         if(!input) return;
         lv_point_t p;
         lv_indev_get_point(input,&p);
-        ui.tap(p.x,p.y);
+        if(lv_event_get_code(e)==LV_EVENT_PRESSED) { origin=p; return; }
+        ui.release(origin.x,origin.y,p.x,p.y);
+        ui.radar.refresh(esp_timer_get_time()/1000000);
         lv_obj_invalidate(lv_event_get_target_obj(e));
-    },LV_EVENT_CLICKED,nullptr);
+    };
+    lv_obj_add_event_cb(screen,pointer,LV_EVENT_PRESSED,nullptr);
+    lv_obj_add_event_cb(screen,pointer,LV_EVENT_RELEASED,nullptr);
     lv_timer_create(tick,100,screen);
     lv_obj_invalidate(screen);
     unlock_panel();
