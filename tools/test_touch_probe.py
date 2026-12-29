@@ -1,5 +1,7 @@
 import hashlib
 import io
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -38,3 +40,21 @@ class ProbeTests(unittest.TestCase):
             load.assert_called_once_with(chip, b"a")
             chip.hard_reset.assert_called_once()
 
+
+    def test_duplicate_downloads(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(Path, "home", return_value=Path(root)), \
+             patch.object(probe, "PIN", hashlib.sha256(b"second").hexdigest()):
+            folder = Path(root) / "Downloads"
+            folder.mkdir()
+            (folder / "skydar-s3-ram-probe.zip").write_bytes(b"truncated")
+            stale = folder / "skydar-s3-ram-probe"
+            stale.mkdir()
+            (stale / "skydar_probe.bin").write_bytes(b"first")
+            with self.assertRaises(SystemExit):
+                probe.verified_image()
+            current = folder / "skydar-s3-ram-probe 2"
+            current.mkdir()
+            (current / "skydar_probe.bin").write_bytes(b"second")
+            self.assertEqual(probe.verified_image(), b"second")
+            with self.assertRaises(SystemExit):
+                probe.verified_image(stale)

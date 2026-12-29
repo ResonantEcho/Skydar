@@ -4,7 +4,11 @@ December 28, 2026. The factory demo boots over USB and responds to touch. USB co
 
 ## Temporary touch identification
 
-Download [build 52450265116](https://github.com/ResonantEcho/Skydar/actions/runs/52450265116/artifacts/18114338747). From the checkout run `python tools/touch_probe.py -p /dev/cu.usbserial-110 ~/Downloads/skydar-s3-ram-probe.zip` with esptool 5.7.0. If Safari extracts it, pass the directory. The helper pins the verified binary SHA-256. Keep expansion ports empty. The ESP-IDF 5.5.5 RAM probe checks 0x5d and 0x14 on GPIO19/20 with no touch reset or RGB initialization. A negative response is inconclusive. Reconnect USB to return to the demo if needed. Never flash this RAM image.  Keep the P4 and round S3 images off this board.
+December 28. On the first unit, v1 loaded four segments and returned "GT911 unconfirmed" before resetting over RTS. This establishes serial communication and execution from RAM. It does not identify the controller or prove a hardware fault.
+
+Download [v2](https://github.com/ResonantEcho/Skydar/actions/runs/52456167312/artifacts/18116254262) to Downloads. With esptool 5.7.0, run `python tools/touch_probe.py -p /dev/cu.usbserial-110` from this checkout. The helper selects the pinned SHA-256 from matching ZIPs or extracted folders. A path can also be supplied explicitly.
+
+Use the CH340 port alone with all expansion headers empty. This probe assumes the ES3C50P wiring. It checks GPIO19/20 for SDA/SCL, tests 0x5d and 0x14, then if needed requests 0x5d using open drain reset GPIO38 and INT GPIO18. No flash installation or RGB initialization. Refer to the [GT911 timing diagram](https://files.waveshare.com/wiki/common/GT911_EN_Datasheet.pdf#page=12). If no ID matches and the lines are high, it scans non-reserved I2C addresses without sending payloads. Record all SKYDAR lines. A scan ACK alone does not establish a controller model. Low lines or timeout warrant checking the pin map before driving more pins. Reconnect USB to restore the demo if needed. Keep P4 and round S3 images off this board.
 
 ## Resumable backup on Mac or Windows
 

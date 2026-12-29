@@ -11,7 +11,10 @@ import esptool
 
 def read_image(archive):
     if isinstance(archive, Path) and archive.is_dir():
-        return (archive / "skydar_probe.bin").read_bytes()
+        binary = archive / "skydar_probe.bin"
+        if not binary.is_file() or binary.stat().st_size > 512 * 1024:
+            raise ValueError("Missing or oversized probe")
+        return binary.read_bytes()
     with zipfile.ZipFile(archive) as bundle:
         name = "skydar_probe.bin"
         if not 0 < bundle.getinfo(name).file_size <= 512 * 1024:
@@ -22,6 +25,25 @@ def read_image(archive):
         if bundle.read(name + ".sha256").decode().split() != [hashlib.sha256(data).hexdigest(), name]:
             raise ValueError("Probe checksum mismatch")
         return data
+
+
+PIN = "743cf6aec046fc6862ab160bafe23bde65b941878def8328fdc2662921c5c4a1"
+
+
+def verified_image(path=None):
+    # Browsers can append a numeric suffix or extract the ZIP automatically.
+    candidates = [path] if path else (Path.home() / "Downloads").glob("skydar-s3-ram-probe*")
+    for candidate in candidates:
+        if not (candidate.is_dir() or candidate.suffix.lower() == ".zip"):
+            continue
+        try:
+            data = read_image(candidate)
+        except (OSError, ValueError, RuntimeError, KeyError, zipfile.BadZipFile):
+            continue
+        if hashlib.sha256(data).hexdigest() == PIN:
+            print("Verified v2 image:", candidate.name)
+            return data
+    sys.exit("No matching v2 image. Download the artifact from Skydar run 52456167312.")
 
 
 def run(port, image):
@@ -49,14 +71,9 @@ def run(port, image):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path)
+    parser.add_argument("archive", type=Path, nargs="?")
     parser.add_argument("-p", "--port", required=True)
     args = parser.parse_args()
     if "://" in args.port:
         parser.error("Use a local serial port")
-    image = read_image(args.archive)
-    # Pin the tested artifact, including when Safari unpacks it automatically.
-    if hashlib.sha256(image).hexdigest() != "aa68e4f8b9ae4a58e990721cc513392d03821733c3ce1a0b8d928008409dcc5a":
-        sys.exit("Unexpected binary. Use the artifact from Skydar run 52450265116.")
-    run(args.port, image)
-
+    run(args.port, verified_image(args.archive))
