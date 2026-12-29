@@ -148,7 +148,7 @@ void drawSettings(Canvas& c) {
             c.text(327,y+23,buf,16,muted);
             c.text(737,y+19,">",24,aqua);
         }
-        std::snprintf(buf,sizeof buf,"Skydar %s    /    ESP32-S3    /    ADSB.lol  /  Open-Meteo  /  CAMS  /  GeoNames",intro::version());
+        std::snprintf(buf,sizeof buf,"Skydar %.18s   /   ADSB.lol   /   Open-Meteo   /   CAMS   /   GeoNames",intro::version());
         c.text(26,427,buf,16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
