@@ -11,3 +11,6 @@ local.h
 /waveshare/managed_components/
 /waveshare/sdkconfig
 /waveshare/sdkconfig.old
+/probe/build/
+/probe/sdkconfig
+/probe/sdkconfig.old

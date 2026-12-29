@@ -1,6 +1,10 @@
 # Hosyond 5-inch ESP32-S3 first unit
 
-December 28, 2026. The factory demo boots over USB and responds to touch. USB communication and memory were confirmed on Windows and macOS. The exact PCB revision remains unconfirmed. The [ES3C50P](https://www.lcdwiki.com/5inch_ESP32-S3_CTP_ES3C50P) is a candidate only. Photograph the PCB code, revision and module label. Keep the P4 and round S3 images off this board.
+December 28, 2026. The factory demo boots over USB and responds to touch. USB communication and memory were confirmed on Windows and macOS. The exact PCB revision remains unconfirmed. The [ES3C50P](https://www.lcdwiki.com/5inch_ESP32-S3_CTP_ES3C50P) is a candidate only. The owner's rear photo shows P3 (19/11/12/13), P4 (17/18/19/20) and a separate touch flex, consistent with this family. No revision is visible. The schematic uses GPIO45 on LCD pin 8 and GPIO42 for pixel clock, whereas the online table duplicates GPIO42. Verify RGB before installation.
+
+## Temporary touch identification
+
+Download [build 52450265116](https://github.com/ResonantEcho/Skydar/actions/runs/52450265116/artifacts/18114338747). From the checkout run `python tools/touch_probe.py -p /dev/cu.usbserial-110 ~/Downloads/skydar-s3-ram-probe.zip` with esptool 5.7.0. If Safari extracts it, pass the directory. The helper pins the verified binary SHA-256. Keep expansion ports empty. The ESP-IDF 5.5.5 RAM probe checks 0x5d and 0x14 on GPIO19/20 with no touch reset or RGB initialization. A negative response is inconclusive. Reconnect USB to return to the demo if needed. Never flash this RAM image.  Keep the P4 and round S3 images off this board.
 
 ## Resumable backup on Mac or Windows
 

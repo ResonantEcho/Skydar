@@ -4,7 +4,7 @@
 
 ## First physical unit, December 28, 2026
 
-[Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. Confirm the saved image checksum and identify the PCB before testing firmware.
+[Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. Confirm the saved image checksum and run the temporary S3 touch probe before testing firmware.
 
 ## Primary build
 

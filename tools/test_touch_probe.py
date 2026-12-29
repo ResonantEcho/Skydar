@@ -1,0 +1,40 @@
+import hashlib
+import io
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import touch_probe as probe
+
+
+class ProbeTests(unittest.TestCase):
+    def test_archive(self):
+        for data in [b"good", b"bad"]:
+            fp = io.BytesIO()
+            with zipfile.ZipFile(fp, "w") as bundle:
+                bundle.writestr("skydar_probe.bin", data)
+                bundle.writestr("skydar_probe.bin.sha256",
+                                hashlib.sha256(b"good").hexdigest() + "  skydar_probe.bin\n")
+            if data == b"good":
+                self.assertEqual(probe.read_image(fp), data)
+            else:
+                with self.assertRaises(ValueError):
+                    probe.read_image(fp)
+
+    def test_session(self):
+        with patch.object(probe.esptool, "detect_chip") as detect, \
+             patch.object(probe.esptool, "load_ram") as load:
+            chip = detect.return_value.__enter__.return_value
+            chip.CHIP_NAME = "ESP32-S3"
+            chip.secure_download_mode = chip.IS_STUB = False
+            chip.get_secure_boot_enabled.return_value = True
+            with self.assertRaises(SystemExit):
+                probe.run("COM12", b"a")
+            load.assert_not_called()
+            chip.get_secure_boot_enabled.return_value = False
+            chip.get_flash_encryption_enabled.return_value = False
+            chip._port.readline.side_effect = [b"boot", b"SKYDAR GT911 family detected"]
+            probe.run("COM12", b"a")
+            load.assert_called_once_with(chip, b"a")
+            chip.hard_reset.assert_called_once()
+
