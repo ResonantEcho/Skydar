@@ -16,6 +16,8 @@ char target[33]{};
 int page=0;
 unsigned last=0,now=0;
 bool asleep=false,ready=false;
+bool setup=false,waitingSave=false;
+void nextSetup();
 const char *note="";
 
 void light() {
@@ -38,6 +40,12 @@ void networks() {
     go(Networks); page=0;
     if(!net::scan()) note="Scan busy. Try again.";
 }
+void nextSetup(){
+    if(setup && !*pref.location) {
+        go(Location);
+        keys.begin("Optional city, ZIP or coordinates","",64,false);
+    } else go(Home);
+}
 void password() {
     go(Pass);
     char title[64];
@@ -50,13 +58,18 @@ void action(bool ok){ if(!ok) note="Busy. Try again."; }
 void keyTap(int x,int y) {
     int result=keys.tap(x,y);
     if(!result) return;
-    if(result<0){go(screen==Location?Menu:Networks); return;}
+    if(result<0){
+        if(screen==Location && setup){edit=pref;go(Options);}
+        else go(screen==Location?Menu:Networks);
+        return;
+    }
     if(screen==Location) {
         if(!prefs::validLocation(keys.value)) {note="Enter a city, ZIP or latitude,longitude";return;}
         auto temp=pref;
         std::snprintf(temp.location,sizeof temp.location,"%s",keys.value);
         if(!prefs::save(temp)){note="Could not save"; return;}
         pref=temp;
+        if(setup){edit=pref;go(Options);return;}
         go(Menu); note="Location saved for future live feeds";
     } else if(screen==Name) {
         size_t n=std::strlen(keys.value);
@@ -98,7 +111,7 @@ void drawSettings(Canvas& c) {
     if(screen==Menu) {
         header(c,"Settings");
         const char* labels[]={"Wi-Fi","Location","Display and units","System reset"};
-        const char* values[]={radio.state==net::Online?radio.ip:"Network setup",*pref.location?pref.location:"City, ZIP or coordinates","Range, brightness, timeout","Forget Wi-Fi and preferences"};
+        const char* values[]={radio.state==net::Online?radio.ip:"Network setup",*pref.location?pref.location:"City, ZIP or coordinates","Range, brightness, timeout","Clear network and settings"};
         for(int i=0;i<4;i++) {
             int y=98+i*76;
             c.round(20,y,760,66,15,0x122940);
@@ -169,8 +182,9 @@ bool inside(int x,int y,int left,int top,int w,int h=50){
 void tap(int x,int y) {
     note="";
     if(screen==Name || screen==Pass || screen==Location){keyTap(x,y);return;}
-    if(inside(x,y,658,14,122)) {go(Home);return;}
+    if(inside(x,y,658,14,122)) {setup=false;waitingSave=false;go(Home);return;}
     if(inside(x,y,20,14,96)) {
+        if(screen==Wifi || screen==Options){setup=false;waitingSave=false;}
         go(screen==Menu?Home:(screen==Networks || screen==Save || screen==Forget)?Wifi:Menu);
         return;
     }
@@ -199,12 +213,12 @@ void tap(int x,int y) {
         else if(inside(x,y,20,332,222)) {
             if(radio.canSave) go(Save);
             else if(*radio.saved) action(net::reconnect());
-        } else if(radio.canSave && inside(x,y,256,332,222)) go(Home);
+        } else if(radio.canSave && inside(x,y,256,332,222)) nextSetup();
         else if(*radio.saved && inside(x,y,552,332,228)) go(Forget);
     } else if(screen==Options) {
         if(inside(x,y,545,418,230)) {
             if(!prefs::save(edit)) {note="Could not save preferences";return;}
-            pref=edit; apply(); go(Menu); note="Preferences saved"; return;
+            pref=edit; apply(); if(setup){setup=false;go(Home);return;} go(Menu); note="Preferences saved"; return;
         }
         if(x<216 || x>=784 || y<88 || y>=412 || (x-216)%142>=134 || (y-88)%54>=50) return;
         int i=(y-88)/54,j=(x-216)/142;
@@ -216,9 +230,9 @@ void tap(int x,int y) {
         if(i==4 && j<2) edit.celsius=j;
         if(i==5 && j<2) edit.metricWind=j;
     } else if(screen==Save || screen==Reset || screen==Forget) {
-        if(inside(x,y,135,331,242)) {go(screen==Save?Home:screen==Reset?Menu:Wifi);return;}
+        if(inside(x,y,135,331,242)) {if(screen==Save) nextSetup(); else go(screen==Reset?Menu:Wifi);return;}
         if(!inside(x,y,420,331,242)) return;
-        if(screen==Save) {go(Wifi);action(net::save());return;}
+        if(screen==Save) {go(Wifi);waitingSave=net::save();action(waitingSave);return;}
         if(!net::forget()) {note="Wi-Fi busy. Try again.";return;}
         if(screen==Reset) {
             if(!prefs::reset()) {note="Could not clear preferences";return;}
@@ -254,7 +268,11 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         *radio.message)) {
         first=false;
         if(*radio.saved) go(Home);
-        else if(radio.state!=net::Unavailable) go(Networks);
+        else if(radio.state!=net::Unavailable) {setup=true;go(Networks);}
+    }
+    if(waitingSave && screen==Wifi && !radio.canSave) {
+        waitingSave=false;
+        if(radio.state==net::Online && !std::strcmp(target,radio.saved)) nextSetup();
     }
     if(pref.timeout && now-last>=unsigned(pref.timeout)*1000 && !asleep) {
         asleep=true;light();

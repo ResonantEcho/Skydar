@@ -2,10 +2,22 @@ name: Hosyond S3 device
 on:
   workflow_dispatch:
   push:
-    paths: ['device/**','hosyond/main/**','p4/main/*.h','skydar/demo.h','skydar/traffic.h','.github/workflows/device.yml']
+    paths: ['device/**','tools/test_settings.cpp','tools/test_keyboard.cpp','hosyond/main/**','p4/main/*.h','skydar/demo.h','skydar/traffic.h','.github/workflows/device.yml']
 permissions:
   contents: read
 jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          for t in tools/test_keyboard.cpp tools/test_settings.cpp tools/test_station_ram.cpp; do
+            g++ -std=c++17 -Os -Wall -Wextra -Werror -Idevice/main -Ihosyond/main -Ip4/main -Iskydar -fsanitize=address,undefined -no-pie "$t" -o /tmp/ui-test
+            /tmp/ui-test
+          done
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
