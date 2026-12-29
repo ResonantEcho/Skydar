@@ -4,7 +4,7 @@ December 28, 2026. The factory demo boots over USB and responds to touch. USB co
 
 ## Resumable backup on Mac or Windows
 
-The first unit reports ESP32-S3 v0.2, 16 MB quad flash, 8 MB PSRAM, Secure Boot and flash encryption disabled. Windows CH340 transfers stalled. Backup and exact panel revision remain unconfirmed.
+The first unit reports ESP32-S3 v0.2, 16 MB quad flash, 8 MB PSRAM, Secure Boot and flash encryption disabled. Windows CH340 transfers stalled. The owner reports the Mac backup run completed. The final verification output has not been reviewed. No restore has been tested.
 
 Use Python 3.10+ and esptool 5.7.0. From a checkout on macOS run:
 
@@ -14,13 +14,17 @@ python3 -m venv "$HOME/SkydarEnv"
 caffeinate -i "$HOME/SkydarEnv/bin/python" tools/resume_s3.py
 ~~~
 
-If flash-id works but automatic detection fails, leave the device connected and specify its current port. The first Mac connection succeeded with `/dev/cu.usbserial-110`. Full transfer verification is pending.
+If flash-id works but automatic detection fails, leave the device connected and specify its current port. The first Mac connection succeeded with `/dev/cu.usbserial-110`.
 
 ~~~sh
 caffeinate -i "$HOME/SkydarEnv/bin/python" tools/resume_s3.py -p /dev/cu.usbserial-110
 ~~~
 
 Without a port, follow the prompts. On Windows substitute resume_s3.py in the commands below. The tool checks the device, reads 64 blocks with device checksums and verifies the assembled 16 MiB image against flash before naming it factory.bin. It tries 460800, 230400 and 115200 baud. Rerun after disconnects. Each cached block is checked against the connected device again. Keep the entire ~/Skydar/FactoryBackup directory private. Never use incomplete.bin or individual parts for restoration. A restore has not been tested.
+
+## Check the saved image on macOS
+
+In the folder printed after "Private backup", run `wc -c < factory.bin` and `shasum -a 256 -c factory.bin.sha256`. Expect 16777216 and `factory.bin: OK`. This checks the saved file against its original digest. It does not test a restore.
 
 ## Windows backup
 
