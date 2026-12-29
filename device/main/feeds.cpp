@@ -1,0 +1,138 @@
+#include "feeds.h"
+#include "wifi.h"
+#include <cstring>
+#include <ctime>
+#include <cstdio>
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_netif_sntp.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+
+namespace live {
+namespace {
+struct Body { char* dest; size_t space; int64_t deadline; bool failed; };
+esp_err_t receive(esp_http_client_event_t* event) {
+    auto& b=*static_cast<Body*>(event->user_data);
+    if(esp_timer_get_time()>b.deadline) b.failed=true;
+    if(event->event_id==HTTP_EVENT_ON_DATA && event->data_len>0) {
+        size_t n=event->data_len;
+        if(n>=b.space || std::memchr(event->data,0,n)) b.failed=true;
+        if(!b.failed) {
+            std::memcpy(b.dest,event->data,n);
+            b.dest+=n;
+            b.space-=n;
+        }
+    }
+    return b.failed ? ESP_FAIL : ESP_OK;
+}
+SemaphoreHandle_t lock;
+char query[65]{};
+unsigned revision=0;
+Snapshot published,working;
+bool publish(unsigned id) {
+    xSemaphoreTake(lock,portMAX_DELAY);
+    bool valid=id==revision;
+    if(valid) published=working;
+    xSemaphoreGive(lock);
+    return valid;
+}
+void worker(void*) {
+    static net::Status wifi;
+    unsigned id=0;
+    char location[65]{};
+    double lat=0,lon=0;
+    bool synced=false;
+    time_t lookup=0,radar=0,forecast=0;
+    for(;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        xSemaphoreTake(lock,portMAX_DELAY);
+        if(id!=revision) {
+            id=revision;
+            std::memcpy(location,query,sizeof location);
+            working=published;
+            lookup=radar=forecast=0;
+        }
+        xSemaphoreGive(lock);
+        if(!*location) continue;
+        net::read(wifi);
+        if(wifi.state!=net::Online) continue;
+        if(!synced) {
+            esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            synced=esp_netif_sntp_init(&config)==ESP_OK;
+        }
+        auto now=std::time(nullptr);
+        if(now<1700000000) continue;
+        if(!*working.city) {
+            if(now<lookup) continue;
+            working.status="Finding location";
+            if(!publish(id)) continue;
+            if(!resolve(location,lat,lon,working.city,sizeof working.city)) {
+                working.city[0]=0;
+                working.status="Check city or try ZIP";
+                lookup=now+300;
+                publish(id);
+                continue;
+            }
+            working.status=nullptr;
+            if(!publish(id)) continue;
+        }
+        if(now>=radar) {
+            int code=aircraft(lat,lon,working.tracks);
+            if(code==200) working.fetched=std::time(nullptr);
+            working.traffic=code==200?"No tracks in range":code==425?"Waiting for quota":
+                code==429?"Provider rate limit":"Aircraft unavailable";
+            radar=std::time(nullptr)+(code==425?30:180);
+            if(!publish(id)) continue;
+        }
+        if(now>=forecast) {
+            bool ok=weather(lat,lon,working.data);
+            forecast=std::time(nullptr)+(ok && working.data.weatherTime && working.data.airTime?900:300);
+            publish(id);
+        }
+    }
+}
+}
+int get(const char* url,char* out,size_t cap) {
+    if(!cap || std::strncmp(url,"https://",8)) return -1;
+    *out=0;
+    Body body{out,cap,esp_timer_get_time()+25000000,false};
+    esp_http_client_config_t cfg{};
+    cfg.url=url;
+    cfg.crt_bundle_attach=esp_crt_bundle_attach;
+    cfg.timeout_ms=10000;
+    cfg.disable_auto_redirect=true;
+    cfg.user_agent="Skydar/1.0 (github.com/ResonantEcho/Skydar)";
+    cfg.event_handler=receive;
+    cfg.user_data=&body;
+    auto client=esp_http_client_init(&cfg);
+    if(!client) return -1;
+    auto result=esp_http_client_perform(client);
+    int code=esp_http_client_get_status_code(client);
+    if(code!=429 && (result!=ESP_OK || body.failed || !esp_http_client_is_complete_data_received(client))) code=-1;
+    esp_http_client_cleanup(client);
+    *body.dest=0;
+    return code;
+}
+void change(const char* location) {
+    if(!lock) return;
+    xSemaphoreTake(lock,portMAX_DELAY);
+    ++revision;
+    std::snprintf(query,sizeof query,"%s",location);
+    published={};
+    if(*query) published.status="Syncing clock";
+    xSemaphoreGive(lock);
+}
+void start(const char* location) {
+    lock=xSemaphoreCreateMutex();
+    change(location);
+    if(!lock || xTaskCreate(worker,"feeds",18432,nullptr,3,nullptr)!=pdPASS)
+        published.status="Restart display";
+}
+void read(Snapshot& out) {
+    if(lock) xSemaphoreTake(lock,portMAX_DELAY);
+    out=published;
+    if(lock) xSemaphoreGive(lock);
+}
+}

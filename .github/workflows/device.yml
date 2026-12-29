@@ -2,7 +2,7 @@ name: Hosyond S3 device
 on:
   workflow_dispatch:
   push:
-    paths: ['device/**','tools/test_settings.cpp','tools/test_keyboard.cpp','hosyond/main/**','p4/main/*.h','skydar/demo.h','skydar/traffic.h','.github/workflows/device.yml']
+    paths: ['device/**','tools/test_aircraft.cpp','tools/test_weather_feed.cpp','tools/test_location.cpp','skydar/budget.h','tools/test_settings.cpp','tools/test_keyboard.cpp','hosyond/main/**','p4/main/*.h','skydar/demo.h','skydar/traffic.h','.github/workflows/device.yml']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,16 @@ jobs:
           for t in tools/test_keyboard.cpp tools/test_settings.cpp tools/test_station_ram.cpp; do
             g++ -std=c++17 -Os -Wall -Wextra -Werror -Idevice/main -Ihosyond/main -Ip4/main -Iskydar -fsanitize=address,undefined -no-pie "$t" -o /tmp/ui-test
             /tmp/ui-test
+          done
+      - shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libcjson-dev
+          for t in tools/test_aircraft.cpp tools/test_weather_feed.cpp tools/test_location.cpp; do
+            src=()
+            if [[ "$t" == tools/test_location.cpp ]]; then src+=(device/main/location.cpp); fi
+            g++ -std=c++17 -Wall -Wextra -Werror -I/usr/include/cjson -Ip4/main -Iskydar -fsanitize=address,undefined -no-pie "$t" "${src[@]}" -lcjson -o /tmp/feed-test
+            /tmp/feed-test
           done
   build:
     runs-on: ubuntu-latest
@@ -35,10 +45,9 @@ jobs:
           grep -qx 'CONFIG_SPIRAM_MODE_OCT=y' sdkconfig
           grep -qx 'CONFIG_SPIRAM_XIP_FROM_PSRAM=y' sdkconfig
           cd build
-          esptool.py --chip esp32s3 merge_bin -o skydar-v6.bin @flash_args
-          sha256sum skydar-v6.bin > skydar-v6.bin.sha256
+          sha256sum skydar_device.bin > skydar_device.bin.sha256
       - uses: actions/upload-artifact@v6
         with:
-          name: skydar-hosyond-device
+          name: skydar-hosyond-rc
           if-no-files-found: error
-          path: device/build/skydar-v6.bin*
+          path: device/build/skydar_device.bin*

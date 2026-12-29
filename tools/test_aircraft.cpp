@@ -1,0 +1,49 @@
+#include "../device/main/aircraft.cpp"
+#include <cassert>
+#include <string>
+
+int main() {
+    constexpr double now = 1800000000;
+    skydar::Frame f{};
+    auto parse = [&](const std::string& body) {
+        return live::decode(body.c_str(), 0, 0, now, f);
+    };
+    const std::string header = R"({"now":1799999997000, "ac" : [)";
+    const std::string row = R"({"hex":"abc123","flight":" SK123  ","lat":0,"lon":1,"alt_baro":10000,"track":360,"seen_pos":1.5,"notes":"[]},\"","mlat":["lat","lon"]})";
+    assert(parse(header + row + R"(],"total":1})"));
+    assert(f.snapshot && !f.demo && !f.offline && f.count == 1);
+    assert(f.rangeNm == 100 && f.snapshotAge == 3);
+    auto& a = f.targets[0];
+    assert(a.heading == 0 && a.ageSec == 4.5 && a.altitudeFt == 10000);
+    assert(!std::strcmp(a.callsign,"SK123") && !std::strcmp(a.identity,"abc123"));
+    assert(a.x == 366 && a.y == 240);
+    assert(!parse(header + row + ",]}"));
+    assert(!parse(header + row + "]"));
+    assert(!parse(header + row + "]}x"));
+    assert(!parse(header + row + R"(],"total":0})"));
+    assert(!parse(header + row + R"(],"ac":[]})"));
+    assert(!parse(header + R"({"junk":)" + std::string(8192,' ') + "1}]}"));
+    assert(!parse(header + R"({"junk":[[[[[[[1]]]]]]]}]})"));
+    assert(!parse(R"({"now":1799999969,"ac":[]})"));
+    assert(!parse(R"({"now":1800000006,"ac":[]})"));
+    assert(!parse(R"({"ac":[]})"));
+    assert(f.count == 1);
+    assert(parse(R"({"ac":[],"now":1800000000})") && f.count == 0);
+    for (const auto& pair : {std::pair{"360","null"}, {"abc123","badhex"},
+                             {"1.5","299"}, {"10000","1e300"}, {"1.5","-1"},
+                             {"1,","2,"}, {"\"lat\"","\"ignore\""}}) {
+        std::string bad = row;
+        bad.replace(bad.find(pair.first), std::strlen(pair.first), pair.second);
+        assert(parse(header + bad + "]}") && f.count == 0);
+    }
+    std::string body = header;
+    for (int i=40;i>=1;i--) {
+        char buf[200];
+        std::snprintf(buf,sizeof buf,R"({"hex":"~%06x","lat":%.2f,"lon":0,"alt_baro":123,"track":90,"seen_pos":1})",i,i/100.);
+        body += buf;
+        if (i>1) body += ',';
+    }
+    assert(parse(body + "]}") && f.count == 32);
+    assert(!std::strcmp(f.targets[0].callsign,"~000001"));
+    assert(!std::strcmp(f.targets[31].callsign,"~000020"));
+}

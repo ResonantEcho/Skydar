@@ -22,7 +22,7 @@ struct Instrument {
             if(y<392 || y>=446 || x<500 || x>=788) return;
             if((x-500)%96>=88) return;
             f.rangeNm=25 << ((x-500)/96);
-            refresh(seconds);
+            if(!f.snapshot) refresh(seconds);
             return;
         }
         const int i=hdPick(f,x,y);
@@ -104,3 +104,4 @@ template<class Canvas> void paint(Canvas& c,const Instrument& ui,int angle) {
     }
 }
 }
+

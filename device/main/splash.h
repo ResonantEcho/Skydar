@@ -12,7 +12,7 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "0.6.1-dev";
+    return "1.0.0-rc.1";
 #endif
 }
 inline void draw(Canvas& c,unsigned ms) {
@@ -68,3 +68,4 @@ inline void draw(Canvas& c,unsigned ms) {
     c.center(400,423,"Developed by Joshua Franklin",16,0xb5cbdd);
 }
 }
+

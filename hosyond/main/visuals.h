@@ -29,7 +29,7 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24,y-13,"SKYDAR",24,ice);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric) {
+inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
@@ -70,7 +70,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         int i=j==f.count?selected:j;
         if(i<0 || (j<f.count && i==selected)) continue;
         const auto& p=f.targets[i];
-        bool old=p.ageSec>30;
+        bool old=p.ageSec>(f.snapshot?180:30);
         stale+=old;
         unsigned col=old?coral:(i==selected?gold:(p.altitudeFt>=30000?violet:p.altitudeFt>=10000?blue:aqua));
         int x=p.x,y=p.y;
@@ -88,7 +88,15 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         if(old) c.line(x-12,y+12,x+12,y-12,coral,2);
     }
     brand(c,30,28);
-    c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
+    if(f.snapshot) {
+        if(f.snapshotAge>=0) std::snprintf(t,sizeof t,"%d s ago",f.snapshotAge);
+        else std::snprintf(t,sizeof t,"No data");
+        c.round(366,14,100,27,13,0x18354c);
+        c.center(416,19,t,16,f.snapshotAge<0 || f.snapshotAge>180?gold:aqua);
+        c.center(240,446,"ADSB.lol / ODbL",16,muted);
+    } else {
+        c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
+    }
     std::snprintf(t,sizeof t,"%d tracks",f.count); c.text(18,444,t,16,ice);
     std::snprintf(t,sizeof t,"%d stale",stale); c.text(399,444,t,16,stale?coral:muted);
 
@@ -97,10 +105,10 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     c.disk(690,29,4,aqua); c.text(702,20,"North up",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
-        c.text(500,46,p.callsign,40,gold);
+        c.text(500,46,p.callsign,c.width(p.callsign,40)>220?24:40,gold);
         c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
         const char* labels[]={"Altitude","Distance","Track","Position age"};
-        unsigned ink[]={aqua,blue,violet,p.ageSec>30?coral:gold};
+        unsigned ink[]={aqua,blue,violet,p.ageSec>(f.snapshot?180:30)?coral:gold};
         for(int i=0;i<4;i++) {
             int x=500+i%2*145,y=109+i/2*86;
             c.round(x,y,136,78,13,0x0b1d34);
@@ -113,14 +121,14 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         }
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
-        c.center(640,198,"Select an aircraft",24,ice);
-        c.center(640,235,"Tap a plane for flight details",16,muted);
+        c.center(640,198,status?status:"Select an aircraft",24,ice);
+        c.center(640,235,status?"Check Settings or wait for refresh":"Tap a plane for flight details",16,muted);
     }
     c.gradient(500,297,281,54,14,0x27539b,0x254286);
     forecast_art::sun(c,529,324,10);
     c.text(557,311,"Weather",24,ice);
     std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
-    c.text(694,315,t,16,ice);
+    if(temp!=-999) c.text(694,315,t,16,ice);
     c.line(756,318,762,324,ice,2); c.line(762,324,756,330,ice,2);
     c.text(501,365,"RADAR RANGE",16,muted);
     for(int i=0;i<3;i++) {
@@ -132,18 +140,21 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     }
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false) {
-    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.data.temp,metric); return;}
+inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr) {
+    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);
     const char* tabs[]={"Radar","Weather","7 days","Air quality"};
     c.box(179,26,2,24,0x345575);
     c.text(204,25,tabs[s.page],24,ice);
-    c.round(618,22,162,32,15,0x3e3026);
-    c.center(699,29,"SIMULATED DATA",16,gold);
-    if(s.page==skydar::Weather) weather(c,s,metric,wind);
-    if(s.page==skydar::Week) week(c,s,metric);
-    if(s.page==skydar::Air) air(c,s);
+    if(!s.online) {
+        c.round(618,22,162,32,15,0x3e3026);
+        c.center(699,29,"SIMULATED DATA",16,gold);
+    }
+    if(status) c.center(400,212,status,24,gold);
+    else if(s.page==skydar::Weather) weather(c,s,metric,wind);
+    else if(s.page==skydar::Week) week(c,s,metric);
+    else if(s.page==skydar::Air) air(c,s);
     for(int i=0;i<4;i++) {
         int x=i*200;
         bool on=i==s.page;
@@ -152,3 +163,4 @@ inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,
     }
 }
 }
+

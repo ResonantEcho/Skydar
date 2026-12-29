@@ -1,3 +1,5 @@
+#include "feeds.h"
+#include <ctime>
 #include "keyboard.h"
 #include "splash.h"
 #include "wifi.h"
@@ -26,7 +28,33 @@ void light() {
 }
 void apply() {
     ui.radar.f.rangeNm=pref.range;
-    ui.data=skydar::sample;
+    light();
+}
+live::Snapshot feed;
+void refreshData(int64_t clock) {
+    live::read(feed);
+    ui.data=feed.data;
+    auto& f=ui.radar.f;
+    f.snapshot=true;
+    f.count=0;
+    f.snapshotAge=-1;
+    int64_t age=clock-feed.fetched;
+    if(feed.fetched && age>=0 && age+feed.tracks.snapshotAge<=300) {
+        f.snapshotAge=int(age)+feed.tracks.snapshotAge;
+        for(int i=0;i<feed.tracks.count;i++) {
+            auto t=feed.tracks.targets[i];
+            if(t.distanceNm>f.rangeNm || t.ageSec+age>300) continue;
+            t.x=240+std::lround((t.x-240)*100/f.rangeNm);
+            t.y=240+std::lround((t.y-240)*100/f.rangeNm);
+            t.ageSec+=age;
+            f.targets[f.count++]=t;
+        }
+    }
+    if(skydar::hdSelected(f,ui.radar.key)<0) ui.radar.key[0]=0;
+    ui.now=clock;
+    ui.online=true;
+    if(clock-ui.data.weatherTime>3600 || clock<ui.data.weatherTime-300) ui.data.weatherTime=0;
+    if(clock-ui.data.airTime>10800 || clock<ui.data.airTime-300) ui.data.airTime=0;
     auto& a=ui.data;
     auto toC=[](int v){return int(std::lround((v-32)*5.0/9));};
     if(pref.celsius) {
@@ -34,7 +62,6 @@ void apply() {
         for(auto& d:a.days){ d.low=toC(d.low); d.high=toC(d.high); }
     }
     if(pref.metricWind) a.wind=int(std::lround(a.wind*1.609344));
-    light();
 }
 void go(Screen s) { keys.clear(); screen=s; note=""; }
 void networks() {
@@ -69,9 +96,9 @@ void keyTap(int x,int y) {
         auto temp=pref;
         std::snprintf(temp.location,sizeof temp.location,"%s",keys.value);
         if(!prefs::save(temp)){note="Could not save"; return;}
-        pref=temp;
+        pref=temp; live::change(pref.location);
         if(setup){edit=pref;go(Options);return;}
-        go(Menu); note="Location saved for future live feeds";
+        go(Menu); note="Location saved";
     } else if(screen==Name) {
         size_t n=std::strlen(keys.value);
         if(!n || n>32) {note="Enter a network name";return;}
@@ -121,7 +148,7 @@ void drawSettings(Canvas& c) {
             c.text(327,y+23,buf,16,muted);
             c.text(737,y+19,">",24,aqua);
         }
-        std::snprintf(buf,sizeof buf,"Skydar %s    /    ESP32-S3    /    Aircraft and weather simulated",intro::version());
+        std::snprintf(buf,sizeof buf,"Skydar %s    /    ESP32-S3    /    ADSB.lol  /  Open-Meteo  /  CAMS  /  GeoNames",intro::version());
         c.text(26,427,buf,16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
@@ -238,7 +265,7 @@ void tap(int x,int y) {
         if(!net::forget()) {note="Wi-Fi busy. Try again.";return;}
         if(screen==Reset) {
             if(!prefs::reset()) {note="Could not clear preferences";return;}
-            pref={};apply();
+            pref={};apply();live::change("");
         }
         target[0]=0;go(Wifi);
     }
@@ -250,6 +277,8 @@ extern "C" void device_init(){
     pref=prefs::load();apply();
     screen=Wifi;
     net::start();
+    live::start(pref.location);
+    ui.data={}; ui.radar.key[0]=0;
 }
 extern "C" void display_ready(){ready=true;light();}
 extern "C" void release_touch(int x,int y,int u,int v) {
@@ -284,16 +313,32 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(screen==Pass)go(Wifi);
     }
     if(screen==Home) {
-        ui.radar.refresh(ms/1000);
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind);
+        refreshData(std::time(nullptr));
+        const char* problem=!*pref.location?"Set location in Settings":
+            radio.state!=net::Online?"Wi-Fi offline":feed.status;
+        auto stamp=ui.page==skydar::Air?ui.data.airTime:ui.data.weatherTime;
+        const char* status=nullptr;
+        if(ui.page==skydar::Radar) {
+            if(!ui.radar.f.count) status=problem?problem:feed.traffic;
+        } else if(!stamp) status=problem?problem:"Waiting for fresh data";
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status);
         if(ui.page==skydar::Radar) {
             c.box(674,8,126,41,0x142945);
             c.disk(691,28,5,radio.state==net::Online?aqua:muted);
             c.text(702,19,"Wi-Fi",16,ice);
         } else {
-            c.box(615,12,185,47,bg);
-            c.text(617,27,"SIMULATED",16,gold);
+            char label[80];
+            std::snprintf(label,sizeof label,"%s",feed.city);
+            while(*label && c.width(label,16)>367) label[std::strlen(label)-1]=0;
+            c.text(359,10,label,16,aqua);
+            if(stamp) {
+                int mins=ui.now>stamp?int((ui.now-stamp)/60):0;
+                std::snprintf(label,sizeof label,"%s%d min ago  /  Open-Meteo%s",
+                    problem?"Offline  /  ":"Updated ",mins,ui.page==skydar::Air?" + CAMS":"");
+                c.text(359,36,label,16,muted);
+            }
         }
         gear(c);
     } else drawSettings(c);
 }
+

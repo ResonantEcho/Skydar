@@ -1,6 +1,12 @@
 // Run the device UI against fake network and preference providers.
 #include "../device/main/settings.cpp"
 #include <cassert>
+namespace live {
+Snapshot mock;
+void start(const char*) {}
+void change(const char*) {mock={};}
+void read(Snapshot& out){out=mock;}
+}
 namespace net {
 Status fake{};
 bool persisted=false;
@@ -78,9 +84,25 @@ int main(){
     draw();assert(screen==Location);
     tapAt(740,33);assert(screen==Options);
     tapAt(710,40);assert(screen==Home);
+    assert(!ui.data.weatherTime && ui.radar.f.snapshot && !ui.radar.f.count);
+    auto& m=live::mock;
+    m.data=skydar::sample;
+    m.fetched=m.data.weatherTime=m.data.airTime=std::time(nullptr);
+    m.tracks.rangeNm=100;
+    m.tracks.snapshotAge=0;
+    assert(skydar::add(m.tracks,0,0,0,0.6,45,1,"TEST",2000,"abc123"));
+    draw(); assert(ui.radar.f.count==1);
+    tapAt(530,411);assert(!ui.radar.f.count && !ui.radar.f.demo);
+    tapAt(640,411);assert(ui.radar.f.count==1);
+    tapAt(550,320);assert(ui.page==skydar::Weather);
+    tapAt(510,439);tapAt(710,439);tapAt(110,439);
+    refreshData(m.fetched+301);assert(!ui.radar.f.count);
+    refreshData(m.fetched+3601);assert(!ui.data.weatherTime && ui.data.airTime);
+    refreshData(m.fetched+10801);assert(!ui.data.airTime);
     tapAt(765,33);assert(screen==Menu);capture();
     tapAt(300,273);assert(screen==Options);
     tapAt(410,320);tapAt(410,375);tapAt(405,210);tapAt(611,435);
+    refreshData(m.fetched);
     assert(pref.celsius && pref.metricWind && pref.timeout==30 && ui.data.temp==17);
     ms+=31000;draw();assert(asleep && prefs::pwm==0);
     tapAt(283,122);assert(screen==Menu && !asleep);
@@ -88,3 +110,4 @@ int main(){
     tapAt(650,355);assert(screen==Forget && net::persisted);
     tapAt(600,355);assert(!net::persisted);
 }
+
