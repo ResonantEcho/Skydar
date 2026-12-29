@@ -52,3 +52,18 @@ class ResumeTest(unittest.TestCase):
                 with self.assertRaises(OSError):
                     backup.snapshot(flash, Path(tmp))
             self.assertFalse((Path(tmp) / "factory.bin").exists())
+
+class PortTest(unittest.TestCase):
+    def test_direct_connection(self):
+        port = "/dev/cu.usbserial-110"
+        with patch.object(backup, "ports", side_effect=AssertionError), \
+             patch.object(backup.esptool, "detect_chip") as connect, \
+             self.assertRaisesRegex(SystemExit, "unrestricted"):
+            connect.return_value.__enter__.return_value.CHIP_NAME = "other"
+            backup.main(["-p", port])
+        connect.assert_called_once_with(port)
+
+    def test_automatic(self):
+        with patch("builtins.input", return_value=""), \
+             patch.object(backup, "ports", side_effect=[{"a"}, {"a", "b"}]):
+            self.assertEqual(backup.detect_port(), "b")

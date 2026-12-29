@@ -1,4 +1,5 @@
 """Resumable read-only backup for the 16 MiB S3. Use esptool 5.7.0."""
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -52,14 +53,22 @@ def snapshot(esp, folder):
     print(f"Verified {len(data)} bytes. Private backup: {image}", flush=True)
 
 
-def main():
+def detect_port():
     input("Unplug the display and press Enter. ")
     before = ports()
     input("Connect only the display, wait 5 seconds and press Enter. ")
     added = ports() - before
     if len(added) != 1:
         raise SystemExit(f"Expected one new serial port. Found {len(added)}. Check your data cable.")
-    port = added.pop()
+    return added.pop()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-p", "--port", help="Use a local serial port directly, skipping USB detection")
+    port = parser.parse_args(argv).port or detect_port()
+    if "://" in port:
+        parser.error("Use a local serial port")
     print("Using", port)
     for speed in (460800, 230400, 115200):
         try:
