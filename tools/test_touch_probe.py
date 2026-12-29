@@ -35,10 +35,15 @@ class ProbeTests(unittest.TestCase):
             load.assert_not_called()
             chip.get_secure_boot_enabled.return_value = False
             chip.get_flash_encryption_enabled.return_value = False
-            chip._port.readline.side_effect = [b"boot", b"SKYDAR GT911 family detected"]
+            chip._port.readline.side_effect = [b"boot", b"SKYDAR RGB running", b"SKYDAR tap 1 x=1 y=2", b"SKYDAR complete"]
             probe.run("COM12", b"a")
             load.assert_called_once_with(chip, b"a")
             chip.hard_reset.assert_called_once()
+            self.assertEqual(chip._port.readline.call_count, 4)
+            chip._port.readline.side_effect = [b"SKYDAR failed touch identity check, RGB skipped"]
+            with self.assertRaises(SystemExit):
+                probe.run("COM12", b"a")
+            self.assertEqual(chip.hard_reset.call_count, 2)
 
 
     def test_duplicate_downloads(self):

@@ -27,7 +27,7 @@ def read_image(archive):
         return data
 
 
-PIN = "743cf6aec046fc6862ab160bafe23bde65b941878def8328fdc2662921c5c4a1"
+PIN = "fa5c31cd350291484da033c8d14f91b500a7e0f48ac32816f8b42f8e5c0eb8ab"
 
 
 def verified_image(path=None):
@@ -41,9 +41,9 @@ def verified_image(path=None):
         except (OSError, ValueError, RuntimeError, KeyError, zipfile.BadZipFile):
             continue
         if hashlib.sha256(data).hexdigest() == PIN:
-            print("Verified v2 image:", candidate.name)
+            print("Verified v3 image:", candidate.name)
             return data
-    sys.exit("No matching v2 image. Download the artifact from Skydar run 52456167312.")
+    sys.exit("No matching v3 image. Download the artifact from Skydar run 52457944326.")
 
 
 def run(port, image):
@@ -57,12 +57,14 @@ def run(port, image):
         try:
             esptool.load_ram(chip, image)
             serial.timeout = 0.5
-            until = time.monotonic() + 16
+            until = time.monotonic() + 60
             while time.monotonic() < until:
                 line = serial.readline(512).decode(errors="replace").strip()
                 if line.startswith("SKYDAR "):
-                    print(line)
-                    if "detected" in line or "unconfirmed" in line or "failed" in line:
+                    print(line, flush=True)
+                    if "failed" in line:
+                        sys.exit("Probe stopped early. Keep the SKYDAR lines for diagnosis.")
+                    if line == "SKYDAR complete":
                         return
             raise SystemExit("No complete probe result. Check USB and power cycle.")
         finally:

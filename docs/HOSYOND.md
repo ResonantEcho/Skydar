@@ -6,9 +6,17 @@ December 28, 2026. The factory demo boots over USB and responds to touch. USB co
 
 December 28. On the first unit, v1 loaded four segments and returned "GT911 unconfirmed" before resetting over RTS. This establishes serial communication and execution from RAM. It does not identify the controller or prove a hardware fault.
 
-Download [v2](https://github.com/ResonantEcho/Skydar/actions/runs/52456167312/artifacts/18116254262) to Downloads. With esptool 5.7.0, run `python tools/touch_probe.py -p /dev/cu.usbserial-110` from this checkout. The helper selects the pinned SHA-256 from matching ZIPs or extracted folders. A path can also be supplied explicitly.
+December 28. V2 on the owner's board found SDA and SCL high but no ACK at 0x5D or 0x14 until reset. After the reset and address selection sequence, 0x5D returned ID 39 31 31 00 (GT911) and 800 × 480. Use GPIO19/20 for SDA/SCL and open drain GPIO38 reset with GPIO18 INT held low during release. Preserve the tested timing in probe/main/probe.c. This confirms the touch configuration, not the LCD timings or touch orientation.
 
-Use the CH340 port alone with all expansion headers empty. This probe assumes the ES3C50P wiring. It checks GPIO19/20 for SDA/SCL, tests 0x5d and 0x14, then if needed requests 0x5d using open drain reset GPIO38 and INT GPIO18. No flash installation or RGB initialization. Refer to the [GT911 timing diagram](https://files.waveshare.com/wiki/common/GT911_EN_Datasheet.pdf#page=12). If no ID matches and the lines are high, it scans non-reserved I2C addresses without sending payloads. Record all SKYDAR lines. A scan ACK alone does not establish a controller model. Low lines or timeout warrant checking the pin map before driving more pins. Reconnect USB to restore the demo if needed. Keep P4 and round S3 images off this board.
+## V3 temporary RGB and touch test
+
+Download [the v3 artifact](https://github.com/ResonantEcho/Skydar/actions/runs/52457944326/artifacts/18118321566) to Downloads. With esptool 5.7.0, run `python tools/touch_probe.py -p /dev/cu.usbserial-110` from the matching checkout. The helper selects the pinned SHA-256 from matching ZIPs or extracted folders. Keep expansion ports empty and use the CH340 connector alone. Do not flash the RAM image.
+
+The probe checks the GT911 ID and resolution before enabling RGB. It tries GPIO2 backlight, 16 MHz negative-edge pixel clock, pulse width 4 and front/back porches 8 on both axes. Reference [ES3C50P timings](https://github.com/OpenAMSOrg/openams-ui/blob/main/platform/esp32/main/display_rgb.c). Keep CONFIG_APP_BUILD_TYPE_RAM enabled. V2's extra PURE_RAM_APP optimization stripped the cache helpers required by RGB DMA, so V3 disables that optimization. Two ten-line buffers in internal memory supply scanout. Their performance does not predict full framebuffer performance.
+
+During the 45-second test look for five equal vertical bars, red, green, blue, white and black from left to right, with a white outer border. Check for shifted edges, blank sections and color swaps. Tap near top left, top right, bottom right, bottom left and center in order. Lift between touches. Check whether the square follows your finger. Record the SKYDAR lines and visible result. Expected center is near (400,240). The helper resets the board afterward. Reconnect USB if necessary. The first physical V3 result is pending.
+
+Host pattern test from repository root: `cc -std=c11 -Iprobe/main tools/test_bars.c -o /tmp/test-bars && /tmp/test-bars`.
 
 ## Resumable backup on Mac or Windows
 
