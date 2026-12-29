@@ -2,6 +2,20 @@
 
 December 28, 2026. The factory demo boots over USB and responds to touch. The exact PCB revision, USB data connection and memory are unconfirmed. The [ES3C50P](https://www.lcdwiki.com/5inch_ESP32-S3_CTP_ES3C50P) is a candidate only. Photograph the PCB code, revision and module label. Keep the P4 and round S3 images off this board.
 
+## Resumable backup on Mac or Windows
+
+The first unit reports ESP32-S3 v0.2, 16 MB quad flash, 8 MB PSRAM, Secure Boot and flash encryption disabled. Windows CH340 transfers stalled. Backup and exact panel revision remain unconfirmed.
+
+Use Python 3.10+ and esptool 5.7.0. From a checkout on macOS run:
+
+~~~sh
+python3 -m venv "$HOME/SkydarEnv"
+"$HOME/SkydarEnv/bin/python" -m pip install esptool==5.7.0
+caffeinate -i "$HOME/SkydarEnv/bin/python" tools/resume_s3.py
+~~~
+
+Follow the prompts. On Windows substitute resume_s3.py in the commands below. The tool checks the device, reads 64 blocks with device checksums and verifies the assembled 16 MiB image against flash before naming it factory.bin. It tries 460800, 230400 and 115200 baud. Rerun after disconnects. Each cached block is checked against the connected device again. Keep the entire ~/Skydar/FactoryBackup directory private. Never use incomplete.bin or individual parts for restoration. A restore has not been tested.
+
 ## Windows backup
 
 Use PowerShell with Python 3.10 or newer. Close serial monitors. From a checkout of Skydar run the following commands individually, stopping on errors.
