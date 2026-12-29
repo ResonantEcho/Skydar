@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## December 29, 2026 • Hosyond RC.1
+
+[Live app, upgrade and acceptance checklist](docs/RC.md). The V6 owner reported working Wi-Fi and controls. This candidate brings the splash, device feed worker, location, radar, weather, forecast and AQI together. Next gate is physical verification on that unit, including settings persistence and extended uptime. Prior milestones below are historical.
+
 ## First physical unit, December 28, 2026
 
 [Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. V2 confirmed GT911 at 0x5D, 800 × 480, after reset. Owner reports V3 RGB and touch alignment passed. Owner reported full V4 RAM station functionality and requested a more colorful interface. The owner liked the V5 design. Keep it as the visual baseline for the Hosyond while integrating live data. V5 hardware performance is still unconfirmed. Check readability, sweep smoothness and touch response on the same board. Confirm the private backup checksum before any flash installation.
@@ -18,7 +22,7 @@ Target the tested Hosyond 5-inch S3 first. Preserve the V5 visuals, V6 Wi-Fi cre
 2. Connect weather, seven-day forecast and AQI, then aircraft around that same location. Verify provider permissions, attribution, quotas, HTTPS, stale data and reconnect behavior. No synthetic fallback in live mode.
 3. Test the app-only upgrade, settings retention, reboot and 24-hour stability on hardware. Review credential protection and release packaging before tagging. No release published.
 
-## Primary build
+## Earlier P4 build
 
 The [Elecrow CrowPanel Advance 5-inch P4](hardware/BOM.md) is primary as of December 24, 2026. The [ESP-IDF project](docs/P4.md) uses native landscape RGB, GT911 input and an STC8 backlight. The separate Waveshare project retains the earlier MIPI display adapter.
 

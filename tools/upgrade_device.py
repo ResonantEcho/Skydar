@@ -1,0 +1,150 @@
+"""Hosyond V6 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import zipfile
+
+import esptool
+from esptool.bin_image import LoadFirmwareImage
+
+# Verified against V6 artifact 18119249515 from GitHub Actions run 52462664014.
+BOOT_SHA = "23a29c2b7709af3f5d2b0c81b8868f2c66ff6a58fa363f857331fea363065d30"
+V6_SHA = "47b1bce7cad89bb1007dc3fa9bab520fbb15bcc60b5eccb4c40e8c4238bd035c"
+V6_SIZE = 0xc3700
+RC_SHA = "600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac"
+FLASH_SIZE = 16 * 1024 * 1024
+APP, LIMIT = 0x10000, 0x400000
+NAME = "skydar_device.bin"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def require(ok, reason):
+    if not ok:
+        raise SystemExit(reason)
+
+
+def validate(data, expected):
+    require(256 <= len(data) <= LIMIT and digest(data) == expected,
+            "Unexpected application size or SHA-256.")
+    image = LoadFirmwareImage("esp32s3", data)
+    require(image.chip_id == 9 and image.stored_digest and image.stored_digest == image.calc_digest
+            and data[-32:] == image.stored_digest and data[0x20:0x24] == bytes.fromhex("3254cdab")
+            and data[0x50:0x70].split(b"\0")[0] == b"skydar_device",
+            "Expected a verified ESP32-S3 Skydar application only.")
+    return data
+
+
+def firmware(downloads):
+    for path in downloads.glob("skydar-hosyond-rc*"):
+        try:
+            if path.is_dir():
+                app = path / NAME
+                if not app.is_file() or app.stat().st_size > LIMIT:
+                    continue
+                data = app.read_bytes()
+            elif path.suffix.lower() == ".zip":
+                with zipfile.ZipFile(path) as archive:
+                    if archive.getinfo(NAME).file_size > LIMIT:
+                        continue
+                    data = archive.read(NAME)
+            else:
+                continue
+            if digest(data) == RC_SHA:
+                return validate(data, RC_SHA)
+        except (OSError, KeyError, RuntimeError, zipfile.BadZipFile):
+            continue
+    raise SystemExit("No verified release candidate in Downloads. Keep the original ZIP or folder name.")
+
+
+def backup_folder(chip, root):
+    require(chip.CHIP_NAME == "ESP32-S3" and not chip.secure_download_mode
+            and not chip.get_secure_boot_enabled() and not chip.get_flash_encryption_enabled(),
+            "Expected an unprotected Hosyond ESP32-S3. Stopping.")
+    key = digest(bytes(chip.read_mac()))[:16]
+    folder = root / "Skydar" / "FactoryBackup" / key
+    factory = folder / "factory.bin"
+    checksum = folder / "factory.bin.sha256"
+    require(factory.is_file() and checksum.is_file() and factory.stat().st_size == FLASH_SIZE,
+            "Missing complete factory backup for this board.")
+    data = factory.read_bytes()
+    require(data[:1] == b"\xe9" and checksum.read_text(encoding="ascii").split() ==
+            [digest(data), factory.name], "Factory backup checksum mismatch.")
+    return folder
+
+
+def check_layout(esp):
+    require(esptool.detect_flash_size(esp) == "16MB", "Expected 16 MiB flash.")
+    esp.flash_set_parameters(FLASH_SIZE)
+    # Exact V6 bootloader and partition table, excluding mutable NVS and PHY.
+    require(digest(esp.read_flash(0, 0x9000)) == BOOT_SHA, "Not the supported Skydar V6 layout.")
+    # With the stock V6 bootloader, empty otadata selects the factory app.
+    require(esp.read_flash(APP + LIMIT, 8192) == b"\xff" * 8192,
+            "OTA selection is in use. Refusing factory-slot update.")
+
+
+def read_v6(esp, path):
+    print("Checking installed V6 app. Allow about 90 seconds.", flush=True)
+    size = 256 * 1024
+    data = b"".join(esp.read_flash(APP + i, min(size, V6_SIZE - i))
+                    for i in range(0, V6_SIZE, size))
+    validate(data, V6_SHA)
+    if not path.exists():
+        with path.open("xb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+    require(path.read_bytes() == data, "Different or incomplete V6 rollback file. Stopping.")
+
+
+def upgrade(port, root, mode="check"):
+    require(mode in ("check", "install", "rollback") and "://" not in port, "Invalid mode or port.")
+    data = None if mode == "rollback" else firmware(root / "Downloads")
+    with esptool.detect_chip(port) as chip:
+        writing = False
+        try:
+            folder = backup_folder(chip, root)
+            old = folder / "skydar-v6-app.bin"
+            esp = esptool.run_stub(chip)
+            esptool.attach_flash(esp)
+            check_layout(esp)
+            if mode == "rollback":
+                # Permit recovery even when a previous app write was interrupted.
+                require(old.is_file() and old.stat().st_size == V6_SIZE, "No V6 rollback file.")
+                data = validate(old.read_bytes(), V6_SHA)
+            else:
+                read_v6(esp, old)
+                print("Verified release image, factory backup, V6 layout and rollback file.")
+            if mode == "check":
+                print("Check complete. No flash writes.")
+                return
+            print("This overwrites the factory app only. Settings partitions stay in place.")
+            print("Keep USB powered until verification completes. Rollback restores V6 code only.")
+            word = mode.upper()
+            if input(f"Type {word} to continue: ") != word:
+                print("Cancelled.")
+                return
+            writing = True
+            esptool.write_flash(esp, [(APP, data)], compress=True)
+            esptool.verify_flash(esp, [(APP, data)])
+            writing = False
+            print("App verified. Restarting.")
+        finally:
+            if writing:
+                print("Write not verified. Keep the backups. Use the rollback option for recovery.")
+            else:
+                chip.hard_reset()
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-p", "--port", required=True)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--install", dest="mode", action="store_const", const="install")
+    group.add_argument("--rollback", dest="mode", action="store_const", const="rollback")
+    upgrade_args = parser.parse_args()
+    upgrade(upgrade_args.port, Path.home(), upgrade_args.mode or "check")

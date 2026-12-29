@@ -1,6 +1,8 @@
 # V6 Hosyond settings build
 
-This is the first persistent ESP32-S3 image for the 5-inch board tested in [the hardware log](HOSYOND.md). It has real 2.4 GHz Wi-Fi. The radar, location-independent weather, forecast and air readings remain simulated. The image has not yet run on the physical unit. No purchases, server or account credentials are required for setup.
+Already on V6? Use the [app-only upgrade](RC.md). These archived instructions apply only to the original V6 artifact from [run 52462664014](https://github.com/ResonantEcho/Skydar/actions/runs/52462664014). Current CI produces an application image only.
+
+This is the first persistent ESP32-S3 image for the 5-inch board tested in [the hardware log](HOSYOND.md). It has real 2.4 GHz Wi-Fi. The radar, location-independent weather, forecast and air readings remain simulated. The owner confirmed V6 ran and connected to Wi-Fi. No purchases, server or account credentials are required for setup.
 
 ## Installation decision
 

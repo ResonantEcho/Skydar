@@ -1,0 +1,124 @@
+"""Host-only installer checks using synthetic ESP32-S3 applications and fake serial I/O."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import zipfile
+
+from esptool.bin_image import ESP32S3FirmwareImage, ImageSegment
+import upgrade_device as app
+
+
+def example(version):
+    desc = bytearray(256)
+    desc[:4] = bytes.fromhex("3254cdab")
+    desc[16] = version
+    desc[48:61] = b"skydar_device"
+    image = ESP32S3FirmwareImage()
+    image.segments = [ImageSegment(0x3c000020, bytes(desc))]
+    return image.save(None)
+
+
+class UpgradeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.boot = bytes(0x9000)
+        self.ota = b"\xff" * 8192
+        self.v6, self.rc = example(6), example(7)
+        self.installed = self.v6
+        patches = [
+            patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
+                           BOOT_SHA=app.digest(self.boot), RC_SHA=app.digest(self.rc),
+                           FLASH_SIZE=4096),
+            patch.object(app, "esptool"), patch("builtins.input"),
+        ]
+        for p in patches:
+            self.addCleanup(p.stop)
+        _, self.esp, self.prompt = [p.start() for p in patches]
+        self.chip = self.esp.detect_chip.return_value.__enter__.return_value
+        self.chip.CHIP_NAME = "ESP32-S3"
+        self.chip.secure_download_mode = False
+        self.chip.get_secure_boot_enabled.return_value = False
+        self.chip.get_flash_encryption_enabled.return_value = False
+        self.chip.read_mac.return_value = b"unit A"
+        self.esp.detect_flash_size.return_value = "16MB"
+        self.esp.run_stub.return_value.read_flash.side_effect = self.read
+        self.folder = self.root / "Skydar" / "FactoryBackup" / app.digest(b"unit A")[:16]
+        self.folder.mkdir(parents=True)
+        self.old = self.folder / "skydar-v6-app.bin"
+        data = b"\xe9" + bytes(4095)
+        (self.folder / "factory.bin").write_bytes(data)
+        (self.folder / "factory.bin.sha256").write_text(app.digest(data) + "  factory.bin")
+        self.zip = self.root / "Downloads" / "skydar-hosyond-rc (2).zip"
+        self.zip.parent.mkdir()
+        with zipfile.ZipFile(self.zip, "w") as z:
+            z.writestr(app.NAME, self.rc)
+
+    def read(self, address, size):
+        return {0: self.boot, 0x410000: self.ota, 0x10000: self.installed}[address][:size]
+
+    def test_preflight_and_install(self):
+        app.upgrade("port", self.root)
+        self.assertEqual(self.old.read_bytes(), self.v6)
+        self.prompt.assert_not_called()
+        self.prompt.return_value = "no"
+        app.upgrade("port", self.root, "install")
+        self.esp.write_flash.assert_not_called()
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        stub = self.esp.run_stub.return_value
+        self.esp.write_flash.assert_called_once_with(stub, [(0x10000, self.rc)], compress=True)
+        self.esp.verify_flash.assert_called_once_with(stub, [(0x10000, self.rc)])
+
+    def test_mismatch_stops_before_writing(self):
+        for attr in ("ota", "boot", "installed"):
+            previous = getattr(self, attr)
+            setattr(self, attr, b"?")
+            with self.assertRaises(SystemExit):
+                app.upgrade("port", self.root, "install")
+            setattr(self, attr, previous)
+        self.chip.read_mac.return_value = b"unit B"
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root)
+        self.chip.read_mac.return_value = b"unit A"
+        self.old.write_bytes(b"do not overwrite")
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root)
+        self.assertEqual(self.old.read_bytes(), b"do not overwrite")
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root, "rollback")
+        self.chip.get_secure_boot_enabled.return_value = True
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root)
+        self.prompt.assert_not_called()
+        self.esp.write_flash.assert_not_called()
+
+    def test_interrupted_install_and_offline_recovery(self):
+        self.prompt.return_value = "INSTALL"
+        self.esp.verify_flash.side_effect = IOError("disconnect")
+        with self.assertRaises(IOError):
+            app.upgrade("port", self.root, "install")
+        self.chip.hard_reset.assert_not_called()
+        self.esp.verify_flash.side_effect = None
+        self.zip.unlink()
+        self.installed = self.rc[:10]
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
+        self.chip.hard_reset.assert_called_once()
+
+    def test_archive_and_image_checks(self):
+        self.zip.unlink()
+        folder = self.zip.with_suffix("")
+        folder.mkdir()
+        (folder / app.NAME).write_bytes(self.rc)
+        self.assertEqual(app.firmware(self.zip.parent), self.rc)
+        (folder / app.NAME).write_bytes(self.v6)
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root)
+        self.esp.detect_chip.assert_not_called()
+        trailing = self.rc + b"trailing bytes"
+        with self.assertRaises(SystemExit):
+            app.validate(trailing, app.digest(trailing))

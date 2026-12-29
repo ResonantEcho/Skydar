@@ -1,0 +1,44 @@
+# Skydar 1.0.0-rc.1 • Hosyond 5-inch
+
+For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## Upgrade from V6 on macOS
+
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Download [skydar-hosyond-rc.zip](https://github.com/ResonantEcho/Skydar/actions/runs/52551944917/artifacts/18157581825) to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+
+```sh
+cd ~/Skydar
+caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
+```
+
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6 app. They save verified V6 code beside factory.bin as skydar-v6-app.bin. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+
+To restore V6 after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
+
+```sh
+caffeinate -i ~/SkydarEnv/bin/python ~/Skydar/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
+```
+
+## First boot
+
+The intro shows the firmware version and developer. Confirm Wi-Fi in Settings. Enter a location such as San Francisco, CA or a five-digit US ZIP. A city must have one matching result among the first ten. If ambiguous, use the state or decimal latitude,longitude. Coordinates skip geocoding and appear as coordinates. Allow time for synchronization and HTTPS. Blocked NTP can leave the display on Syncing clock.
+
+* Radar shows the nearest 32 qualifying positions within 100 NM, filtered locally by range. Tap a plane for details. The sweep is decorative. Positions stay fixed between reports, turn stale after 180 seconds and expire after 300 seconds. Absence of tracks does not imply empty airspace.
+* Swipe to Weather, 7 days and Air quality. The header shows the resolved place and provider sample age. Weather and air models expire independently after one and three hours. Forecast requests normally run every 15 minutes. No synthetic fallback.
+* The network worker publishes snapshots under a mutex. Location revisions discard late results. One ADSB.lol attempt per 180 seconds per board is reserved in NVS across reboots. HTTP 429 triggers a 24-hour pause. A shared IP may still exhaust its allowance.
+
+## Privacy and sources
+
+Connecting with a saved location enables external requests automatically. [Open-Meteo](https://open-meteo.com/) receives city or ZIP queries and forecast and air coordinates to five decimal places. [ADSB.lol](https://www.adsb.lol/) receives the center rounded to two decimal places. Providers see the public IP. Time uses pool.ntp.org. Saved network credentials and location are readable from flash. Use once avoids saving a new network. Protect local backups.
+
+Aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include [DM Sans license](../hosyond/OFL.txt).
+
+## Verification and release gates
+
+[Build 52551944917](https://github.com/ResonantEcho/Skydar/actions/runs/52551944917) passed. The 1,004,992-byte app has SHA-256 `600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac`. Archive and image digests, ESP32-S3 target, version and project identity checked. Six C++ test programs and 18 Python tests passed. A simulated flash upgrade and rollback using the actual V6 and RC binaries preserved the test settings region. Physical upgrade still pending.
+
+Use [device CI](https://github.com/ResonantEcho/Skydar/actions/workflows/device.yml) for sanitized host tests and ESP-IDF compilation. The separate [provider check](https://github.com/ResonantEcho/Skydar/actions/workflows/providers.yml) uses public airport coordinates and host TLS. For a new build verify archive, app digest, chip ID, project, size and version before updating the installer pin. CI artifacts expire. An arbitrary rebuild may differ.
+
+[December 29 integration run](https://github.com/ResonantEcho/Skydar/actions/runs/52551501123) returned four HTTP 200 responses, resolved San Francisco, CA, decoded the forecast and AQI, and retained 32 qualifying tracks at the test airport. This exercises the C++ parsers over host TLS. The board uses a separate ESP-IDF transport.
+
+Verify on hardware before tagging. Check saved Wi-Fi and units after restart, splash timing, place label, aircraft selection and refresh, range changes, model ages, network recovery, location switching, screen sleep, rollback and a 24-hour stability run with LCD and HTTPS active. Review credential protection and signed updates before production.

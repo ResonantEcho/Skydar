@@ -2,13 +2,13 @@
 
 [Current decisions and project history](docs/PROJECT.md) · [Engineering handoff](ROADMAP.md)
 
-Desktop aircraft and weather display for the **Elecrow CrowPanel Advance 5-inch ESP32-P4**. For hobby use only. Never use it for navigation or collision avoidance.
+Desktop aircraft and weather display. The **[Hosyond 5-inch ESP32-S3 release candidate](docs/RC.md)** is the active hardware test. Upgrade from V6 with the app-only tool. For hobby use only. Never use it for navigation or collision avoidance.
 
 [Hosyond 5-inch S3 settings and first installation](docs/DEVICE.md) · [Temporary RAM demos](docs/HOSYOND.md)
 
 ![Skydar P4 simulated 50 NM view](docs/p4.svg)
 
-## Primary target · CrowPanel P4 5-inch
+## Separate target · CrowPanel P4 5-inch
 
 The radar demo displays simulated aircraft on a 480 × 480 radar with a 320-pixel information panel. Tap a target to show its altitude, distance, ground track and position age. Tap an empty area to clear selection. Choose 25, 50 or 100 nautical miles using the three range buttons.
 
