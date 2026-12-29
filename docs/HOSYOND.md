@@ -1,0 +1,23 @@
+# Hosyond 5-inch ESP32-S3 first unit
+
+December 28, 2026. The factory demo boots over USB and responds to touch. The exact PCB revision, USB data connection and memory are unconfirmed. The [ES3C50P](https://www.lcdwiki.com/5inch_ESP32-S3_CTP_ES3C50P) is a candidate only. Photograph the PCB code, revision and module label. Keep the P4 and round S3 images off this board.
+
+## Windows backup
+
+Use PowerShell with Python 3.10 or newer. Close serial monitors. From a checkout of Skydar run the following commands individually, stopping on errors.
+
+~~~powershell
+python -m venv "$HOME\SkydarEnv"
+& "$HOME\SkydarEnv\Scripts\python.exe" -m pip install esptool==5.7.0
+& "$HOME\SkydarEnv\Scripts\python.exe" .\tools\backup_s3.py
+~~~
+
+Follow the unplug and reconnect prompts. The tool compares serial ports, checks for ESP32-S3 and reads security status. It stops if protections are enabled or unknown. It uses [Espressif flash commands](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html) to read all flash and compare it with the saved file. Expect resets. If the port is missing, check Windows Device Manager under Ports and Other devices, then try a known data cable. Do not erase or modify security settings.
+
+Keep the Skydar-backup folder in your user profile private. A successful backup contains factory.bin and a SHA-256 checksum. Check the byte count against detected flash size. An unverified.bin is incomplete. No restore has been tested. Report only the chip type, detected flash size and verification result. Omit MAC addresses and never upload the dump.
+
+## Engineering handoff
+
+Before flashing, match the PCB against the schematic and confirm memory, RGB timing, touch and backlight pins. Prepare a separate ESP-IDF S3 target, test color bars and touch coordinates, then reuse the landscape UI and test native Wi-Fi while refreshing. Preserve the P4 project. No 5-inch S3 image is approved yet.
+
+Host checks use simulated ports and esptool responses. Run `python -m unittest discover -s tools`.

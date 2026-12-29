@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## First physical unit, December 28, 2026
+
+[Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. Identify the PCB and verify a private backup before testing firmware.
+
 ## Primary build
 
 The [Elecrow CrowPanel Advance 5-inch P4](hardware/BOM.md) is primary as of December 24, 2026. The [ESP-IDF project](docs/P4.md) uses native landscape RGB, GT911 input and an STC8 backlight. The separate Waveshare project retains the earlier MIPI display adapter.
