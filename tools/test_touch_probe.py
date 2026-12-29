@@ -63,3 +63,17 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(probe.verified_image(), b"second")
             with self.assertRaises(SystemExit):
                 probe.verified_image(stale)
+
+    def test_station_separate_from_probe(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(Path, "home", return_value=Path(root)), \
+             patch.object(probe, "STATION_PIN", hashlib.sha256(b"station").hexdigest()):
+            folder = Path(root) / "Downloads"
+            folder.mkdir()
+            path = folder / "skydar-s3-ram-station (1).zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("skydar_station.bin", b"station")
+                z.writestr("skydar_station.bin.sha256",
+                           hashlib.sha256(b"station").hexdigest()+"  skydar_station.bin")
+            self.assertEqual(probe.verified_image(station=True), b"station")
+            with self.assertRaises(SystemExit):
+                probe.verified_image(path)

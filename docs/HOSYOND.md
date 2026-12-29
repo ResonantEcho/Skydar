@@ -14,9 +14,28 @@ Download [the v3 artifact](https://github.com/ResonantEcho/Skydar/actions/runs/5
 
 The probe checks the GT911 ID and resolution before enabling RGB. It tries GPIO2 backlight, 16 MHz negative-edge pixel clock, pulse width 4 and front/back porches 8 on both axes. Reference [ES3C50P timings](https://github.com/OpenAMSOrg/openams-ui/blob/main/platform/esp32/main/display_rgb.c). Keep CONFIG_APP_BUILD_TYPE_RAM enabled. V2's extra PURE_RAM_APP optimization stripped the cache helpers required by RGB DMA, so V3 disables that optimization. Two ten-line buffers in internal memory supply scanout. Their performance does not predict full framebuffer performance.
 
-During the 45-second test look for five equal vertical bars, red, green, blue, white and black from left to right, with a white outer border. Check for shifted edges, blank sections and color swaps. Tap near top left, top right, bottom right, bottom left and center in order. Lift between touches. Check whether the square follows your finger. Record the SKYDAR lines and visible result. Expected center is near (400,240). The helper resets the board afterward. Reconnect USB if necessary. The first physical V3 result is pending.
+During the 45-second test look for five equal vertical bars, red, green, blue, white and black from left to right, with a white outer border. Check for shifted edges, blank sections and color swaps. Tap near top left, top right, bottom right, bottom left and center in order. Lift between touches. Check whether the square follows your finger. Record the SKYDAR lines and visible result. Expected center is near (400,240). The helper resets the board afterward. Reconnect USB if necessary. The owner reported that everything worked on the first unit. This is a user-reported V3 pass, without raw tap measurements. Retain the tested pin map, timing and unrotated coordinates.
 
 Host pattern test from repository root: `cc -std=c11 -Iprobe/main tools/test_bars.c -o /tmp/test-bars && /tmp/test-bars`.
+
+## Interactive station in RAM
+
+The separate hosyond/ ESP-IDF 5.5.5 project uses the V3 pin map, two 800 × 480 RGB565 buffers in octal PSRAM and the shared Station renderer from p4/main. The RGB callback copies ten lines at a time into internal memory and swaps buffers at the start of a frame. No network, credentials or live feeds. This demo tests the PSRAM path and interaction, which were outside V3.
+
+Download [the station artifact](https://github.com/ResonantEcho/Skydar/actions/runs/52459287154/artifacts/18118119271) to Downloads. Use the matching repository helper with esptool 5.7.0, keeping only the USB serial cable connected.
+
+~~~sh
+python tools/touch_probe.py --station -p /dev/cu.usbserial-110
+~~~
+
+Check the 180-second display for stability and responsiveness. Tap aircraft, try 25/50/100 NM and swipe through the four pages. Select different days on the week page and return via Radar. The helper requests reset on completion or interruption. If needed, power cycle to restore the factory demo. Never write the RAM image to flash.
+
+Build from hosyond/ with `idf.py set-target esp32s3` then `idf.py build`. The loader matches one tested image by SHA-256. New builds require verification and an updated pin. Host tests from the repository root:
+
+~~~sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Ip4/main -Iskydar tools/test_station_ram.cpp -o /tmp/test-station
+/tmp/test-station
+~~~
 
 ## Resumable backup on Mac or Windows
 
@@ -58,6 +77,6 @@ Keep the Skydar-backup folder in your user profile private. A successful backup 
 
 ## Engineering handoff
 
-Before flashing, match the PCB against the schematic and confirm memory, RGB timing, touch and backlight pins. Prepare a separate ESP-IDF S3 target, test color bars and touch coordinates, then reuse the landscape UI and test native Wi-Fi while refreshing. Preserve the P4 project. No 5-inch S3 image is approved yet.
+Physical station testing is pending. Confirm the backup digest before any persistent install. Follow up with native Wi-Fi and aircraft data while measuring frame stability. Preserve the P4 project.
 
 Host checks use simulated ports and esptool responses. Run `python -m unittest discover -s tools`.
