@@ -8,7 +8,15 @@
 
 ## Hosyond V6
 
-[Device settings](docs/DEVICE.md) add native S3 Wi-Fi, first-use setup and saved preferences to device/. The four data pages remain simulated. Confirm serial preflight and hardware acceptance before connecting live data. Protect persistent credentials before production, then integrate live feeds, implement configurable filters and refresh limits, and evaluate signed updates. No permanent installation or physical V6 test is recorded.
+[Device settings](docs/DEVICE.md) add native S3 Wi-Fi, first-use setup and saved preferences to device/. The four data pages remain simulated. Confirm serial preflight and hardware acceptance before connecting live data. Protect persistent credentials before production, then integrate live feeds, implement configurable filters and refresh limits, and evaluate signed updates. December 28, 2026. Owner confirmed V6 installation, Wi-Fi association and an IP address on the Hosyond. Reboot and credential persistence still need separate tests.
+
+## First release candidate (v1.0.0-rc.1)
+
+Target the tested Hosyond 5-inch S3 first. Preserve the V5 visuals, V6 Wi-Fi credentials and preferences. Do not reuse the merged first-install image for updates.
+
+1. Resolve the saved city, ZIP or coordinates. Show the actual forecast city and region on Weather and a last-updated time. Handle ambiguous locations without silently selecting a different city.
+2. Connect weather, seven-day forecast and AQI, then aircraft around that same location. Verify provider permissions, attribution, quotas, HTTPS, stale data and reconnect behavior. No synthetic fallback in live mode.
+3. Test the app-only upgrade, settings retention, reboot and 24-hour stability on hardware. Review credential protection and release packaging before tagging. No release published.
 
 ## Primary build
 
