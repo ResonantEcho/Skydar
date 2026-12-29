@@ -4,7 +4,7 @@
 
 ## First physical unit, December 28, 2026
 
-[Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. V2 confirmed GT911 at 0x5D, 800 × 480, after reset. Owner reports V3 RGB and touch alignment passed. Owner reported full V4 RAM station functionality and requested a more colorful interface. Check V5 readability, sweep smoothness and touch response on the same board. Confirm the private backup checksum before any flash installation.
+[Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. V2 confirmed GT911 at 0x5D, 800 × 480, after reset. Owner reports V3 RGB and touch alignment passed. Owner reported full V4 RAM station functionality and requested a more colorful interface. The owner liked the V5 design. Keep it as the visual baseline for the Hosyond while integrating live data. V5 hardware performance is still unconfirmed. Check readability, sweep smoothness and touch response on the same board. Confirm the private backup checksum before any flash installation.
 
 ## Primary build
 
