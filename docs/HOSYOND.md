@@ -81,6 +81,6 @@ Keep the Skydar-backup folder in your user profile private. A successful backup 
 
 ## Engineering handoff
 
-V5 physical station testing is pending. Confirm the backup digest before any persistent install. Follow up with native Wi-Fi and aircraft data while measuring frame stability. Preserve the P4 project.
+V5 physical station testing is pending. Confirm the backup digest before any persistent install. [V6 adds persistent Wi-Fi and settings](DEVICE.md). Validate network and display performance together before integrating live data. Preserve the P4 project.
 
 Host checks use simulated ports and esptool responses. Run `python -m unittest discover -s tools`.

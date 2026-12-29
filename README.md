@@ -4,6 +4,8 @@
 
 Desktop aircraft and weather display for the **Elecrow CrowPanel Advance 5-inch ESP32-P4**. For hobby use only. Never use it for navigation or collision avoidance.
 
+[Hosyond 5-inch S3 settings and first installation](docs/DEVICE.md) · [Temporary RAM demos](docs/HOSYOND.md)
+
 ![Skydar P4 simulated 50 NM view](docs/p4.svg)
 
 ## Primary target · CrowPanel P4 5-inch

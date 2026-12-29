@@ -6,6 +6,10 @@
 
 [Hosyond 5-inch S3](docs/HOSYOND.md) boots its factory demo and responds to touch. The owner reports the macOS backup run completed. V2 confirmed GT911 at 0x5D, 800 × 480, after reset. Owner reports V3 RGB and touch alignment passed. Owner reported full V4 RAM station functionality and requested a more colorful interface. The owner liked the V5 design. Keep it as the visual baseline for the Hosyond while integrating live data. V5 hardware performance is still unconfirmed. Check readability, sweep smoothness and touch response on the same board. Confirm the private backup checksum before any flash installation.
 
+## Hosyond V6
+
+[Device settings](docs/DEVICE.md) add native S3 Wi-Fi, first-use setup and saved preferences to device/. The four data pages remain simulated. Confirm serial preflight and hardware acceptance before connecting live data. Protect persistent credentials before production, then integrate live feeds, implement configurable filters and refresh limits, and evaluate signed updates. No permanent installation or physical V6 test is recorded.
+
 ## Primary build
 
 The [Elecrow CrowPanel Advance 5-inch P4](hardware/BOM.md) is primary as of December 24, 2026. The [ESP-IDF project](docs/P4.md) uses native landscape RGB, GT911 input and an STC8 backlight. The separate Waveshare project retains the earlier MIPI display adapter.
