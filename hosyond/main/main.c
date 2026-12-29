@@ -1,0 +1,132 @@
+// RAM-only RGB and touch test for the first Hosyond S3.
+#include "esp_err.h"
+#include "esp_timer.h"
+esp_err_t start_rgb(void);
+#include <stdbool.h>
+bool present(unsigned ms);
+void release_touch(int x,int y,int u,int v);
+#include <stdio.h>
+#include "driver/gpio.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/i2c_master.h"
+
+static unsigned le16(const uint8_t *b) {
+    return b[0] | ((unsigned)b[1] << 8);
+}
+
+static bool identify(i2c_master_bus_handle_t bus, uint8_t address) {
+    esp_err_t ack = i2c_master_probe(bus, address, 100);
+    printf("SKYDAR 0x%02x probe %s\n", address, esp_err_to_name(ack));
+    if (ack != ESP_OK) return false;
+    i2c_device_config_t cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = address,
+        .scl_speed_hz = 100000,
+    };
+    i2c_master_dev_handle_t dev;
+    esp_err_t added = i2c_master_bus_add_device(bus, &cfg, &dev);
+    if (added != ESP_OK) {
+        printf("SKYDAR add device %s\n", esp_err_to_name(added));
+        return false;
+    }
+    // Select the product ID register, then read ID, version and resolution.
+    const uint8_t reg[] = {0x81, 0x40};
+    uint8_t data[10];
+    esp_err_t rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 200);
+    i2c_master_bus_rm_device(dev);
+    if (rc != ESP_OK) {
+        printf("SKYDAR ID read %s\n", esp_err_to_name(rc));
+        return false;
+    }
+    printf("SKYDAR 0x%02x ID %02x %02x %02x %02x resolution %u x %u\n",
+           address, data[0], data[1], data[2], data[3], le16(data+6), le16(data+8));
+    return le16(data+6)==800 && le16(data+8)==480 && data[0]=='9' && data[1]=='1' && data[2]=='1';
+}
+
+static void delay_ms(unsigned ms) {
+    vTaskDelay(pdMS_TO_TICKS(ms) + 1);
+}
+
+// Hold INT low while releasing reset to request address 0x5d.
+// Open drain avoids actively driving either line high.
+static void reset_touch(void) {
+    gpio_set_level(38, 0);
+    gpio_set_direction(38, GPIO_MODE_INPUT_OUTPUT_OD);
+    delay_ms(25);
+    gpio_set_level(18, 0);
+    gpio_set_direction(18, GPIO_MODE_INPUT_OUTPUT_OD);
+    delay_ms(2);
+    gpio_set_pull_mode(38, GPIO_PULLUP_ONLY);
+    gpio_set_level(38, 1);
+    delay_ms(65);
+    gpio_set_direction(18, GPIO_MODE_INPUT);
+    delay_ms(100);
+    printf("SKYDAR released RST=%d INT=%d\n", gpio_get_level(38), gpio_get_level(18));
+}
+
+static esp_err_t track(i2c_master_bus_handle_t bus) {
+    i2c_device_config_t cfg = {.dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = 0x5d, .scl_speed_hz = 100000};
+    i2c_master_dev_handle_t dev;
+    esp_err_t rc = i2c_master_bus_add_device(bus, &cfg, &dev);
+    if (rc != ESP_OK) return rc;
+    const uint8_t reg[] = {0x81, 0x4e};
+    const uint8_t clear[] = {0x81, 0x4e, 0};
+    bool down = false;
+    int x=0,y=0,u=0,v=0;
+    int64_t start = esp_timer_get_time(), end=start+180000000, next=start;
+    bool cancel=false;
+    while (esp_timer_get_time() < end) {
+        delay_ms(10);
+        int64_t now=esp_timer_get_time();
+        if(now>=next && present((unsigned)((now-start)/1000))) next=now+150000;
+        uint8_t data[6];
+        rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 100);
+        if (rc != ESP_OK) return rc;
+        if (!(data[0] & 0x80)) continue;
+        rc = i2c_master_transmit(dev, clear, sizeof clear, 100);
+        if (rc != ESP_OK) return rc;
+        unsigned count = data[0] & 15;
+        if (count==0) {
+            if(down && !cancel) {release_touch(x,y,u,v); next=0;}
+            down=false;
+            cancel=false;
+        } else if(count==1 && !cancel) {
+            u=le16(data+2); v=le16(data+4);
+            if(u>=800 || v>=480) {cancel=true; continue;}
+            if(!down) {x=u; y=v; down=true;}
+        } else cancel=true;
+    }
+    return ESP_OK;
+}
+
+void app_main(void) {
+    i2c_master_bus_config_t cfg = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = 19, .scl_io_num = 20,
+        .clk_source = I2C_CLK_SRC_DEFAULT, .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
+    };
+    i2c_master_bus_handle_t bus;
+    esp_err_t rc = i2c_new_master_bus(&cfg, &bus);
+    delay_ms(1000);
+    if (rc != ESP_OK) {
+        printf("SKYDAR I2C setup failed %s\n", esp_err_to_name(rc));
+        return;
+    }
+    reset_touch();
+    if (!identify(bus, 0x5d)) {
+        puts("SKYDAR failed touch identity check, RGB skipped");
+        return;
+    }
+    rc = start_rgb();
+    if (rc == ESP_OK) {
+        puts("SKYDAR simulated station running for 180 seconds. Tap aircraft or swipe.");
+        fflush(stdout);
+        rc = track(bus);
+    }
+    if (rc != ESP_OK) printf("SKYDAR failed %s\n", esp_err_to_name(rc));
+    else puts("SKYDAR complete");
+    fflush(stdout);
+}

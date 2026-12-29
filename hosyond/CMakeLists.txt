@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+set(COMPONENTS main)
+project(skydar_station)
+if(NOT CONFIG_APP_BUILD_TYPE_RAM OR NOT CONFIG_IDF_TARGET_ESP32S3)
+    message(FATAL_ERROR "Only the ESP32-S3 RAM configuration is supported")
+endif()
