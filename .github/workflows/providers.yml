@@ -1,0 +1,20 @@
+name: Public feed integration
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/provider_check.cpp', '.github/workflows/providers.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libcjson-dev libcurl4-openssl-dev
+          g++ -std=c++17 -Wall -Wextra -Werror -I/usr/include/cjson -Ip4/main -Iskydar tools/provider_check.cpp device/main/location.cpp device/main/weather_feed.cpp -lcjson -lcurl -o /tmp/provider
+          /tmp/provider
