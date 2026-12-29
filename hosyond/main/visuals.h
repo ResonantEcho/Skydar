@@ -1,0 +1,154 @@
+#pragma once
+#include "air.h"
+#include "weather.h"
+
+namespace sky {
+constexpr unsigned bg=0x071325, aqua=0x46f4cf, ice=0xf2f9ff, blue=0x65caff,
+    muted=0xa8bed5, violet=0xb39aff, gold=0xffcd63, coral=0xff7c82;
+constexpr float rad=0.01745329252f;
+
+inline void plane(Canvas& c,int x,int y,float heading,unsigned ink) {
+    float a=heading*rad,dx=std::sin(a),dy=-std::cos(a);
+    auto stroke=[&](int u,int v,int p,int q,int w){
+        c.line(x+u*dx-v*dy,y+u*dy+v*dx,x+p*dx-q*dy,y+p*dy+q*dx,ink,w);
+    };
+    stroke(12,0,-11,0,4);
+    stroke(14,0,9,0,2);
+    for(int d:{-1,1}) {
+        stroke(5,0,-3,12*d,3);
+        stroke(1,0,-3,10*d,2);
+        stroke(-7,0,-11,5*d,2);
+    }
+}
+
+inline void brand(Canvas& c,int x,int y) {
+    c.circle(x,y,15,aqua,2);
+    c.circle(x,y,8,0x239899,2);
+    c.line(x,y,x+12,y-13,aqua,2);
+    c.disk(x,y,3,ice);
+    c.text(x+24,y-13,"SKYDAR",24,ice);
+}
+
+inline void radar(Canvas& c,const skydar::Instrument& ui,int angle) {
+    auto& f=ui.f;
+    int selected=skydar::hdSelected(f,ui.key);
+    char t[40];
+    c.box(0,0,800,480,bg);
+    c.disk(240,240,216,0x0f273e);
+    c.circle(240,240,216,0x1f425e,1);
+    // Paint each annulus once, keeping PSRAM bandwidth available for LCD scanout.
+    for(int y=-210;y<=210;y++) {
+        int last=-1;
+        for(int r=((std::abs(y)+6)/7)*7;r<=210;r+=7) {
+            int edge=int(std::sqrt(float(r*r-y*y)));
+            unsigned ink=Canvas::mix(0x0b3b4a,0x091d33,r,210);
+            c.box(240+last+1,240+y,edge-last,1,ink);
+            c.box(240-edge,240+y,edge-last,1,ink);
+            last=edge;
+        }
+    }
+    // Fading sweep sector, drawn beneath the reticle and target symbols.
+    for(int i=0;i<=160;i++){
+        float a=(angle-40+i*0.25f)*rad;
+        c.line(240,240,240+209*std::sin(a),240-209*std::cos(a),
+               Canvas::mix(0x0a253a,0x127971,i,160),2);
+    }
+    for(int r:{70,140,210}) c.circle(240,240,r,r==210?0x3699a5:0x246072,1);
+    for(int n=0;n<360;n+=5) {
+        float dx=std::sin(n*rad),dy=-std::cos(n*rad);
+        if(n%45==0) for(int j=10;j<202;j+=8)
+            c.line(240+j*dx,240+j*dy,240+(j+3)*dx,240+(j+3)*dy,0x307585,1);
+        int v=n%30?205:199;
+        c.line(240+v*dx,240+v*dy,240+210*dx,240+210*dy,n%30?0x368698:0x82dded,2);
+    }
+    c.line(240,240,240+208*std::sin(angle*rad),240-208*std::cos(angle*rad),aqua,2);
+    c.disk(240,240,9,0x145768); c.disk(240,240,5,ice);
+    c.center(240,4,"N",16,aqua); c.center(240,457,"S",16,muted);
+    c.center(13,231,"W",16,muted); c.center(467,231,"E",16,muted);
+    int stale=0;
+    for(int j=0;j<=f.count;j++) {
+        int i=j==f.count?selected:j;
+        if(i<0 || (j<f.count && i==selected)) continue;
+        const auto& p=f.targets[i];
+        bool old=p.ageSec>30;
+        stale+=old;
+        unsigned col=old?coral:(i==selected?gold:(p.altitudeFt>=30000?violet:p.altitudeFt>=10000?blue:aqua));
+        int x=p.x,y=p.y;
+        float dx=std::sin(p.heading*rad),dy=-std::cos(p.heading*rad);
+        for(int k=0;k<5;k++) {
+            int d=18+6*k;
+            c.disk(x-d*dx,y-d*dy,k<2?2:1,Canvas::mix(col,0x102939,k+1,6));
+        }
+        if(i==selected) {
+            c.disk(x,y,21,0x463732); c.circle(x,y,21,gold,2);
+            int tx=(x>112 && x<240) || x>=340 ? x-102 : x+25;
+            c.round(tx,y-13,77,26,7,gold); c.center(tx+38,y-9,p.callsign,16,bg);
+        }
+        plane(c,x,y,p.heading,col);
+        if(old) c.line(x-12,y+12,x+12,y-12,coral,2);
+    }
+    brand(c,30,28);
+    c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
+    std::snprintf(t,sizeof t,"%d tracks",f.count); c.text(18,444,t,16,ice);
+    std::snprintf(t,sizeof t,"%d stale",stale); c.text(399,444,t,16,stale?coral:muted);
+
+    c.gradient(480,0,320,480,0,0x142945,0x0d1b32);
+    c.text(503,20,"AIRCRAFT",16,muted);
+    c.disk(690,29,4,aqua); c.text(702,20,"North up",16,ice);
+    if(selected>=0) {
+        const auto& p=f.targets[selected];
+        c.text(500,46,p.callsign,40,gold);
+        c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
+        const char* labels[]={"Altitude","Distance","Track","Position age"};
+        unsigned ink[]={aqua,blue,violet,p.ageSec>30?coral:gold};
+        for(int i=0;i<4;i++) {
+            int x=500+i%2*145,y=109+i/2*86;
+            c.round(x,y,136,78,13,0x0b1d34);
+            c.text(x+13,y+11,labels[i],16,muted);
+            if(i==0) std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
+            if(i==1) std::snprintf(t,sizeof t,"%.1f NM",p.distanceNm);
+            if(i==2) std::snprintf(t,sizeof t,"%03d deg",int(p.heading));
+            if(i==3) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
+            c.text(x+13,y+36,t,24,ink[i]);
+        }
+    } else {
+        c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
+        c.center(640,198,"Select an aircraft",24,ice);
+        c.center(640,235,"Tap a plane for flight details",16,muted);
+    }
+    c.gradient(500,297,281,54,14,0x27539b,0x254286);
+    forecast_art::sun(c,529,324,10);
+    c.text(557,311,"Weather",24,ice);
+    std::snprintf(t,sizeof t,"%d F",skydar::sample.temp);
+    c.text(694,315,t,16,ice);
+    c.line(756,318,762,324,ice,2); c.line(762,324,756,330,ice,2);
+    c.text(501,365,"RADAR RANGE",16,muted);
+    for(int i=0;i<3;i++) {
+        int x=500+96*i,range=25<<i;
+        bool active=range==f.rangeNm;
+        c.round(x,392,88,54,14,active?aqua:0x203754);
+        std::snprintf(t,sizeof t,"%d NM",range);
+        c.center(x+44,410,t,16,active?bg:ice);
+    }
+}
+
+inline void draw(Canvas& c,const skydar::Station& s,int angle) {
+    if(s.page==skydar::Radar) {radar(c,s.radar,angle); return;}
+    c.box(0,0,800,480,bg);
+    brand(c,37,38);
+    const char* tabs[]={"Radar","Weather","7 days","Air quality"};
+    c.box(179,26,2,24,0x345575);
+    c.text(204,25,tabs[s.page],24,ice);
+    c.round(618,22,162,32,15,0x3e3026);
+    c.center(699,29,"SIMULATED DATA",16,gold);
+    if(s.page==skydar::Weather) weather(c,s);
+    if(s.page==skydar::Week) week(c,s);
+    if(s.page==skydar::Air) air(c,s);
+    for(int i=0;i<4;i++) {
+        int x=i*200;
+        bool on=i==s.page;
+        c.round(x+10,412,180,55,17,on?aqua:0x152942);
+        c.center(x+100,426,tabs[i],24,on?bg:muted);
+    }
+}
+}

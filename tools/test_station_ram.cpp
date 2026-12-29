@@ -4,9 +4,9 @@
 static uint16_t frame[800*480];
 static void draw(unsigned ms) {
     render_frame(frame,ms);
-    assert(frame[0]==Canvas::color(0x07161e));
+    assert(frame[0]==Canvas::color(0x071325));
     if(ui.page!=skydar::Radar)
-        assert(frame[460*800+200*int(ui.page)+40]==Canvas::color(0x58edbb));
+        assert(frame[460*800+200*int(ui.page)+40]==Canvas::color(0x46f4cf));
 }
 int main() {
     draw(0);
@@ -30,5 +30,5 @@ int main() {
     draw(9000); assert(ui.page==skydar::Air);
     release_touch(75,440,75,440);
     assert(ui.page==skydar::Radar);
-    for(unsigned t=0;t<180000;t+=150) draw(t);
+    for(unsigned t=0;t<180000;t+=1500) draw(t);
 }

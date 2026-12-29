@@ -1,5 +1,6 @@
 #include "canvas.h"
 #include "station.h"
+#include "visuals.h"
 
 static skydar::Station ui;
 extern "C" void release_touch(int x,int y,int u,int v) {
@@ -10,5 +11,5 @@ extern "C" void release_touch(int x,int y,int u,int v) {
 extern "C" void render_frame(uint16_t *pixels,unsigned ms) {
     Canvas canvas{pixels};
     ui.radar.refresh(ms/1000);
-    skydar::render(canvas,ui,(ms%6000)*360/6000);
+    sky::draw(canvas,ui,(ms%6000)*360/6000);
 }

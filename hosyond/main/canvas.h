@@ -4,7 +4,9 @@
 #include <cstdint>
 #include <cstring>
 
-// RGB565 software canvas for the RAM demo. Glyphs are five columns, bit 0 at top.
+#include <cmath>
+#include "font.h"
+// RGB565 software canvas for the RAM demo.
 struct Canvas {
     uint16_t *pixels;
     static uint16_t color(unsigned c) {
@@ -39,28 +41,54 @@ struct Canvas {
             else { --a; d+=2*(b-a)+1; }
         }
     }
-    void text(int x,int y,const char* s,int size,unsigned c) {
-        static constexpr char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.>%/-";
-        static constexpr uint8_t glyph[][5]={
-            {126,9,9,9,126},{127,73,73,73,54},{62,65,65,65,34},{127,65,65,34,28},
-            {127,73,73,73,65},{127,9,9,9,1},{62,65,73,73,122},{127,8,8,8,127},
-            {65,65,127,65,65},{32,64,65,63,1},{127,8,20,34,65},{127,64,64,64,64},
-            {127,2,12,2,127},{127,4,8,16,127},{62,65,65,65,62},{127,9,9,9,6},
-            {62,65,81,33,94},{127,9,25,41,70},{38,73,73,73,50},{1,1,127,1,1},
-            {63,64,64,64,63},{31,32,64,32,31},{127,32,24,32,127},{99,20,8,20,99},
-            {3,4,120,4,3},{97,81,73,69,67},{62,81,73,69,62},{0,66,127,64,0},
-            {98,81,73,73,70},{34,65,73,73,54},{24,20,18,127,16},{39,69,69,69,57},
-            {62,73,73,73,48},{1,97,17,9,7},{54,73,73,73,54},{6,73,73,73,62},
-            {0,96,96,0,0},{0,65,34,20,8},{99,19,8,100,99},{64,32,8,4,2},{8,8,8,8,8}};
-        static_assert(sizeof glyph/5==sizeof alphabet-1);
-        int scale=size>=28?4:2, height=size==20?3:scale;
-        for(;*s;s++,x+=scale*6) {
-            char ch=*s;
-            if(ch>='a' && ch<='z') ch-=32;
-            auto p=std::strchr(alphabet,ch);
-            if(!p) continue;
-            for(int i=0;i<5;i++) for(int j=0;j<7;j++)
-                if(glyph[p-alphabet][i]&(1<<j)) box(x+i*scale,y+j*height,scale,height,c);
+    static unsigned mix(unsigned a,unsigned b,int n,int d) {
+        unsigned out=0;
+        for(int shift:{0,8,16})
+            out|=((((a>>shift)&255)*(d-n)+((b>>shift)&255)*n)/d)<<shift;
+        return out;
+    }
+    void disk(int x,int y,int r,unsigned c) {
+        for(int j=-r;j<=r;j++) {
+            int d=int(std::sqrt(float(r*r-j*j)));
+            box(x-d,y+j,d*2+1,1,c);
         }
+    }
+    void gradient(int x,int y,int w,int h,int r,unsigned a,unsigned b) {
+        r=std::min(r,std::min(w,h)/2);
+        for(int j=0;j<h;j++) {
+            int v=std::max(0,r-1-std::min(j,h-1-j));
+            int inset=v?r-int(std::sqrt(float(r*r-v*v))):0;
+            box(x+inset,y+j,w-2*inset,1,mix(a,b,j,h));
+        }
+    }
+    void round(int x,int y,int w,int h,int r,unsigned c) {gradient(x,y,w,h,r,c,c);}
+    static const panel_font::Glyph& glyph(char ch,int size) {
+        auto table=size>=40?panel_font::g40:size>=24?panel_font::g24:panel_font::g16;
+        return table[(ch>=32 && ch<=126)?ch-32:0];
+    }
+    static int width(const char* s,int size) {
+        int w=0;
+        for(;*s;++s) w+=glyph(*s,size).advance;
+        return w;
+    }
+    void text(int x,int y,const char* s,int size,unsigned c) {
+        uint16_t fg=color(c);
+        for(;*s;s++) {
+            auto g=glyph(*s,size);
+            for(int j=0,k=0;j<g.h;j++) for(int i=0;i<g.w;i++,k++) {
+                unsigned u=x+g.x+i,v=y+g.y+j;
+                int a=(panel_font::bits[g.off+k/4]>>(2*(k%4)))&3;
+                if(u>=800 || v>=480 || !a) continue;
+                auto& bg=pixels[v*800+u];
+                if(a==3) {bg=fg; continue;}
+                unsigned rb=((fg&0xf81f)*a+(bg&0xf81f)*(3-a));
+                unsigned green=((fg&0x7e0)*a+(bg&0x7e0)*(3-a));
+                bg=(((rb&0x3f800)/3)&0xf800)|((green/3)&0x7e0)|((rb&127)/3);
+            }
+            x+=g.advance;
+        }
+    }
+    void center(int x,int y,const char* s,int size,unsigned c) {
+        text(x-width(s,size)/2,y,s,size,c);
     }
 };
