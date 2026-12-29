@@ -46,7 +46,7 @@ inline void symbol(Canvas& c,int x,int y,int i,unsigned col) {
 }
 }
 
-inline void weather(Canvas& c,const skydar::Station& s) {
+inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wind=false) {
     using namespace forecast_art;
     const auto& a=s.data;
     char t[52];
@@ -65,19 +65,19 @@ inline void weather(Canvas& c,const skydar::Station& s) {
     }
     c.gradient(20,299,368,95,22,0x162e70,0x101f49);
     c.text(46,105,"CURRENT",16,0xc1eaff);
-    std::snprintf(t,sizeof t,"%d F",a.temp);
+    std::snprintf(t,sizeof t,"%d %c",a.temp,metric?'C':'F');
     c.text(44,132,t,40,0xffffff);
     c.text(45,183,skydar::condition(a.code),24,0xffffff);
-    std::snprintf(t,sizeof t,"Feels like %d F",a.feels);
+    std::snprintf(t,sizeof t,"Feels like %d %c",a.feels,metric?'C':'F');
     c.text(46,217,t,16,0xffffff);
     c.box(204,330,1,42,0x45649b);
     for(int i=0;i<2;i++){
         c.center(110+i*186,322,i?"LOW":"HIGH",16,i?0x7bdeff:0xffd781);
-        std::snprintf(t,sizeof t,"%d F",i?a.days[0].low:a.days[0].high);
+        std::snprintf(t,sizeof t,"%d %c",i?a.days[0].low:a.days[0].high,metric?'C':'F');
         c.center(110+i*186,346,t,24,0xffffff);
     }
     const char* labels[]={"Humidity","Wind","Pressure","Rain chance"};
-    const char* formats[]={"%d%%","%d mph","%d hPa","%d%%"};
+    const char* formats[]={"%d%%",wind?"%d km/h":"%d mph","%d hPa","%d%%"};
     const int values[]={a.humidity,a.wind,a.pressure,a.days[0].rain};
     constexpr unsigned accents[]={0x4dddfa,0x46f4cf,0xb19cff,0x70aaff};
     for(int i=0;i<4;i++){
@@ -90,7 +90,7 @@ inline void weather(Canvas& c,const skydar::Station& s) {
     }
 }
 
-inline void week(Canvas& c,const skydar::Station& s) {
+inline void week(Canvas& c,const skydar::Station& s,bool metric=false) {
     using namespace forecast_art;
     char t[96];
     const auto& a=s.data;
@@ -115,6 +115,6 @@ inline void week(Canvas& c,const skydar::Station& s) {
         c.center(x+9,294,t,16,0xe7f4ff);
     }
     const auto& d=a.days[s.day];
-    std::snprintf(t,sizeof t,"%s     High %d F     Low %d F     Rain %d%%",d.name,d.high,d.low,d.rain);
+    std::snprintf(t,sizeof t,"%s     High %d %c     Low %d %c     Rain %d%%",d.name,d.high,metric?'C':'F',d.low,metric?'C':'F',d.rain);
     c.center(400,353,t,24,0xdbefff);
 }

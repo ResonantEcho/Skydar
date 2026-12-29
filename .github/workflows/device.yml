@@ -1,0 +1,32 @@
+name: Hosyond S3 device
+on:
+  workflow_dispatch:
+  push:
+    paths: ['device/**','hosyond/main/**','p4/main/*.h','skydar/demo.h','skydar/traffic.h','.github/workflows/device.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: espressif/idf:v5.5.5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - shell: bash
+        working-directory: device
+        run: |
+          source "$IDF_PATH/export.sh"
+          idf.py set-target esp32s3
+          idf.py build
+          grep -qx 'CONFIG_SPIRAM_MODE_OCT=y' sdkconfig
+          grep -qx 'CONFIG_SPIRAM_XIP_FROM_PSRAM=y' sdkconfig
+          cd build
+          esptool.py --chip esp32s3 merge_bin -o skydar-v6.bin @flash_args
+          sha256sum skydar-v6.bin > skydar-v6.bin.sha256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: skydar-hosyond-device
+          if-no-files-found: error
+          path: device/build/skydar-v6.bin*

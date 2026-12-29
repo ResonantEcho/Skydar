@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(skydar_device)
+if(NOT CONFIG_IDF_TARGET_ESP32S3 OR CONFIG_APP_BUILD_TYPE_RAM)
+    message(FATAL_ERROR "Installable ESP32-S3 target only")
+endif()

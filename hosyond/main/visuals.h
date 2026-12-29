@@ -29,7 +29,7 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24,y-13,"SKYDAR",24,ice);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,int angle) {
+inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
@@ -119,7 +119,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle) {
     c.gradient(500,297,281,54,14,0x27539b,0x254286);
     forecast_art::sun(c,529,324,10);
     c.text(557,311,"Weather",24,ice);
-    std::snprintf(t,sizeof t,"%d F",skydar::sample.temp);
+    std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
     c.text(694,315,t,16,ice);
     c.line(756,318,762,324,ice,2); c.line(762,324,756,330,ice,2);
     c.text(501,365,"RADAR RANGE",16,muted);
@@ -132,8 +132,8 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle) {
     }
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle) {
-    if(s.page==skydar::Radar) {radar(c,s.radar,angle); return;}
+inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false) {
+    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.data.temp,metric); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);
     const char* tabs[]={"Radar","Weather","7 days","Air quality"};
@@ -141,8 +141,8 @@ inline void draw(Canvas& c,const skydar::Station& s,int angle) {
     c.text(204,25,tabs[s.page],24,ice);
     c.round(618,22,162,32,15,0x3e3026);
     c.center(699,29,"SIMULATED DATA",16,gold);
-    if(s.page==skydar::Weather) weather(c,s);
-    if(s.page==skydar::Week) week(c,s);
+    if(s.page==skydar::Weather) weather(c,s,metric,wind);
+    if(s.page==skydar::Week) week(c,s,metric);
     if(s.page==skydar::Air) air(c,s);
     for(int i=0;i<4;i++) {
         int x=i*200;

@@ -1,4 +1,8 @@
-// RAM-only RGB and touch test for the first Hosyond S3.
+// Shared Hosyond station driver. Device mode runs until reset.
+#ifdef SKYDAR_DEVICE
+void device_init(void);
+void display_ready(void);
+#endif
 #include "esp_err.h"
 #include "esp_timer.h"
 esp_err_t start_rgb(void);
@@ -75,7 +79,12 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
     const uint8_t clear[] = {0x81, 0x4e, 0};
     bool down = false;
     int x=0,y=0,u=0,v=0;
-    int64_t start = esp_timer_get_time(), end=start+180000000, next=start;
+    int64_t start = esp_timer_get_time(), next=start;
+#ifdef SKYDAR_DEVICE
+    const int64_t end=INT64_MAX;
+#else
+    const int64_t end=start+180000000;
+#endif
     bool cancel=false;
     while (esp_timer_get_time() < end) {
         delay_ms(10);
@@ -120,10 +129,17 @@ void app_main(void) {
         puts("SKYDAR failed touch identity check, RGB skipped");
         return;
     }
+#ifdef SKYDAR_DEVICE
+    device_init();
+#endif
     rc = start_rgb();
     if (rc == ESP_OK) {
+#ifdef SKYDAR_DEVICE
+        display_ready();
+#else
         puts("SKYDAR simulated station running for 180 seconds. Tap aircraft or swipe.");
         fflush(stdout);
+#endif
         rc = track(bus);
     }
     if (rc != ESP_OK) printf("SKYDAR failed %s\n", esp_err_to_name(rc));

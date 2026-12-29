@@ -1,0 +1,276 @@
+#include "keyboard.h"
+#include "wifi.h"
+#include "preferences.h"
+#include "station.h"
+#include "visuals.h"
+
+namespace {
+using namespace sky;
+enum Screen { Home, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+Screen screen=Home;
+skydar::Station ui;
+Keyboard keys;
+prefs::Values pref,edit;
+net::Status radio;
+char target[33]{};
+int page=0;
+unsigned last=0,now=0;
+bool asleep=false,ready=false;
+const char *note="";
+
+void light() {
+    if(ready) prefs::backlight(asleep?0:(pref.night?std::min(20,pref.brightness):pref.brightness));
+}
+void apply() {
+    ui.radar.f.rangeNm=pref.range;
+    ui.data=skydar::sample;
+    auto& a=ui.data;
+    auto toC=[](int v){return int(std::lround((v-32)*5.0/9));};
+    if(pref.celsius) {
+        a.temp=toC(a.temp); a.feels=toC(a.feels);
+        for(auto& d:a.days){ d.low=toC(d.low); d.high=toC(d.high); }
+    }
+    if(pref.metricWind) a.wind=int(std::lround(a.wind*1.609344));
+    light();
+}
+void go(Screen s) { keys.clear(); screen=s; note=""; }
+void networks() {
+    go(Networks); page=0;
+    if(!net::scan()) note="Scan busy. Try again.";
+}
+void password() {
+    go(Pass);
+    char title[64];
+    std::snprintf(title,sizeof title,"Password for %s",target);
+    keys.begin(title,"",63,true);
+}
+bool busy() {return radio.state==net::Joining || radio.state==net::Scanning;}
+void action(bool ok){ if(!ok) note="Busy. Try again."; }
+
+void keyTap(int x,int y) {
+    int result=keys.tap(x,y);
+    if(!result) return;
+    if(result<0){go(screen==Location?Menu:Networks); return;}
+    if(screen==Location) {
+        if(!prefs::validLocation(keys.value)) {note="Enter a city, ZIP or latitude,longitude";return;}
+        auto temp=pref;
+        std::snprintf(temp.location,sizeof temp.location,"%s",keys.value);
+        if(!prefs::save(temp)){note="Could not save"; return;}
+        pref=temp;
+        go(Menu); note="Location saved for future live feeds";
+    } else if(screen==Name) {
+        size_t n=std::strlen(keys.value);
+        if(!n || n>32) {note="Enter a network name";return;}
+        std::memcpy(target,keys.value,n+1);
+        password();
+    } else {
+        if(std::strlen(keys.value)<8) {note="Enter at least 8 characters";return;}
+        if(!net::join(target,keys.value)){note="Busy. Try again.";return;}
+        go(Wifi);
+    }
+}
+void button(Canvas& c,int x,int y,int w,const char* label,bool on=false) {
+    c.round(x,y,w,50,13,on?aqua:0x203754);
+    c.center(x+w/2,y+16,label,16,on?bg:ice);
+}
+void gear(Canvas& c) {
+    c.round(744,6,50,46,12,0x213852);
+    for(int k=0;k<8;k++){
+        float a=k*0.78539816f;
+        c.disk(769+int(12*std::sin(a)),29+int(12*std::cos(a)),3,ice);
+    }
+    c.disk(769,29,12,ice); c.disk(769,29,6,0x213852);
+}
+void header(Canvas& c,const char* title) {
+    c.box(0,0,800,480,bg);
+    button(c,20,14,96,"Back");
+    c.text(138,24,title,24,ice);
+    button(c,658,14,122,"Radar");
+    if(*note) c.center(400,69,note,16,gold);
+}
+void drawSettings(Canvas& c) {
+    char buf[100];
+    if(screen==Name || screen==Pass || screen==Location) {
+        keys.draw(c);
+        if(*note){c.round(175,126,450,25,8,0x572739); c.center(400,129,note,16,ice);}
+        return;
+    }
+    if(screen==Menu) {
+        header(c,"Settings");
+        const char* labels[]={"Wi-Fi","Location","Display and units","System reset"};
+        const char* values[]={radio.state==net::Online?radio.ip:"Network setup",*pref.location?pref.location:"City, ZIP or coordinates","Range, brightness, timeout","Forget Wi-Fi and preferences"};
+        for(int i=0;i<4;i++) {
+            int y=98+i*76;
+            c.round(20,y,760,66,15,0x122940);
+            c.text(43,y+19,labels[i],24,i==3?coral:ice);
+            std::snprintf(buf,sizeof buf,"%.27s",values[i]);
+            c.text(327,y+23,buf,16,muted);
+            c.text(737,y+19,">",24,aqua);
+        }
+        c.text(26,427,"Skydar V6    /    ESP32-S3    /    800 x 480    /    Aircraft and weather simulated",16,muted);
+    } else if(screen==Networks) {
+        header(c,"Choose Wi-Fi");
+        button(c,510,14,123,"Rescan");
+        if(!*note) c.center(400,69,busy()?"Scanning...":"2.4 GHz   /   WPA2 or WPA3 Personal",16,muted);
+        for(int i=0;i<5 && page*5+i<radio.count;i++) {
+            const auto& ap=radio.aps[page*5+i];
+            int y=100+i*60;
+            c.round(20,y,760,54,12,0x122940);
+            c.text(42,y+17,ap.ssid,16,ap.supported?ice:muted);
+            std::snprintf(buf,sizeof buf,"%d dBm",ap.rssi);
+            c.text(625,y+17,ap.supported?buf:"Unsupported",16,ap.supported?aqua:gold);
+            if(ap.supported) c.text(742,y+13,">",24,aqua);
+        }
+        if(!radio.count && !busy()) c.center(400,215,*radio.message?radio.message:"No networks found",16,gold);
+        button(c,20,415,225,"Enter SSID manually",true);
+        if(page) button(c,470,415,140,"Previous");
+        if((page+1)*5<radio.count) button(c,625,415,155,"Next");
+    } else if(screen==Wifi) {
+        header(c,"Wi-Fi");
+        c.gradient(20,97,760,165,20,0x164269,0x122940);
+        c.text(46,117,radio.state==net::Online?"Connected":radio.state==net::Joining?"Connecting...":"Network status",24,ice);
+        c.text(46,161,radio.ssid,16,aqua);
+        c.text(46,195,radio.message,16,ice);
+        c.text(46,226,radio.ip,16,muted);
+        std::snprintf(buf,sizeof buf,"Saved network    %s",*radio.saved?radio.saved:"None");
+        c.text(30,280,buf,16,muted);
+        if(radio.canSave) {
+            button(c,20,332,222,"Save network",true);
+            button(c,256,332,222,"Use once");
+        } else if(*radio.saved && !busy()) button(c,20,332,222,"Reconnect");
+        if(*radio.saved && !busy()) button(c,552,332,228,"Forget saved network");
+        if(!busy()) button(c,20,411,315,"Choose a network",true);
+        if(radio.state==net::Failed && *target) button(c,352,411,225,"Retry password");
+    } else if(screen==Options) {
+        header(c,"Display and units");
+        const char* fields[]={"Brightness","Night mode","Sleep after","Radar range","Temperature","Wind"};
+        const char* options[][4]={{"25%","50%","75%","100%"},{"Off","On"},{"Never","30 sec","1 min","5 min"},{"25 NM","50 NM","100 NM"},{"F","C"},{"mph","km/h"}};
+        int active[]={edit.brightness/25-1,edit.night,edit.timeout==300?3:edit.timeout/30,edit.range==100?2:edit.range/25-1,edit.celsius,edit.metricWind};
+        for(int i=0;i<6;i++){
+            int y=88+i*54;
+            c.text(26,y+16,fields[i],16,ice);
+            for(int j=0;j<4 && options[i][j];j++) button(c,216+j*142,y,134,options[i][j],active[i]==j);
+        }
+        button(c,545,418,230,"Save preferences",true);
+    } else {
+        bool save=screen==Save;
+        header(c,save?"Save network":screen==Forget?"Forget network":"Reset Skydar");
+        c.center(400,158,save?"Save this password on the display?":screen==Forget?"Remove the saved Wi-Fi network?":"Remove Wi-Fi and all preferences?",24,ice);
+        c.center(400,216,save?"This test build stores credentials unencrypted in flash.":"This clears your settings. It does not reinstall the factory demo.",16,gold);
+        c.center(400,247,save?"Anyone with physical access could read them. Use once avoids saving.":"",16,muted);
+        button(c,135,331,242,save?"Use once":"Cancel");
+        button(c,420,331,242,save?"Save on device":"Confirm removal",true);
+    }
+}
+
+bool inside(int x,int y,int left,int top,int w,int h=50){
+    return x>=left && x<left+w && y>=top && y<top+h;
+}
+void tap(int x,int y) {
+    note="";
+    if(screen==Name || screen==Pass || screen==Location){keyTap(x,y);return;}
+    if(inside(x,y,658,14,122)) {go(Home);return;}
+    if(inside(x,y,20,14,96)) {
+        go(screen==Menu?Home:(screen==Networks || screen==Save || screen==Forget)?Wifi:Menu);
+        return;
+    }
+    if(screen==Menu) {
+        if(inside(x,y,20,98,760,66)) go(Wifi);
+        if(inside(x,y,20,174,760,66)) {
+            go(Location); keys.begin("City, ZIP or latitude,longitude",pref.location,64,false);
+        }
+        if(inside(x,y,20,250,760,66)) {edit=pref;go(Options);}
+        if(inside(x,y,20,326,760,66)) go(Reset);
+    } else if(screen==Networks) {
+        if(inside(x,y,510,14,123) && !busy()) networks();
+        if(inside(x,y,470,415,140) && page>0) page--;
+        if(inside(x,y,625,415,155) && (page+1)*5<radio.count) page++;
+        if(inside(x,y,20,415,225)){go(Name);keys.begin("Network name","",32,false);return;}
+        if(!busy()) for(int i=0;i<5 && page*5+i<radio.count;i++) {
+            auto& ap=radio.aps[page*5+i];
+            if(!inside(x,y,20,100+i*60,760,54)) continue;
+            if(!ap.supported) {note="Choose WPA2 or WPA3 Personal";return;}
+            std::memcpy(target,ap.ssid,sizeof target);
+            password(); return;
+        }
+    } else if(screen==Wifi && !busy()) {
+        if(inside(x,y,20,411,315)) networks();
+        else if(inside(x,y,352,411,225) && radio.state==net::Failed && *target) password();
+        else if(inside(x,y,20,332,222)) {
+            if(radio.canSave) go(Save);
+            else if(*radio.saved) action(net::reconnect());
+        } else if(radio.canSave && inside(x,y,256,332,222)) go(Home);
+        else if(*radio.saved && inside(x,y,552,332,228)) go(Forget);
+    } else if(screen==Options) {
+        if(inside(x,y,545,418,230)) {
+            if(!prefs::save(edit)) {note="Could not save preferences";return;}
+            pref=edit; apply(); go(Menu); note="Preferences saved"; return;
+        }
+        if(x<216 || x>=784 || y<88 || y>=412 || (x-216)%142>=134 || (y-88)%54>=50) return;
+        int i=(y-88)/54,j=(x-216)/142;
+        constexpr int times[]={0,30,60,300};
+        if(i==0) edit.brightness=(j+1)*25;
+        if(i==1 && j<2) edit.night=j;
+        if(i==2) edit.timeout=times[j];
+        if(i==3 && j<3) edit.range=25<<j;
+        if(i==4 && j<2) edit.celsius=j;
+        if(i==5 && j<2) edit.metricWind=j;
+    } else if(screen==Save || screen==Reset || screen==Forget) {
+        if(inside(x,y,135,331,242)) {go(screen==Save?Home:screen==Reset?Menu:Wifi);return;}
+        if(!inside(x,y,420,331,242)) return;
+        if(screen==Save) {go(Wifi);action(net::save());return;}
+        if(!net::forget()) {note="Wi-Fi busy. Try again.";return;}
+        if(screen==Reset) {
+            if(!prefs::reset()) {note="Could not clear preferences";return;}
+            pref={};apply();
+        }
+        target[0]=0;go(Wifi);
+    }
+}
+bool first=true;
+}
+
+extern "C" void device_init(){
+    pref=prefs::load();apply();
+    screen=Wifi;
+    net::start();
+}
+extern "C" void display_ready(){ready=true;light();}
+extern "C" void release_touch(int x,int y,int u,int v) {
+    first=false;
+    last=now;
+    if(asleep){asleep=false;light();return;}
+    bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
+    if(screen==Home) {
+        if(click && u>=737 && v<58) go(Menu);
+        else ui.release(x,y,u,v);
+    } else if(click) tap(u,v);
+}
+extern "C" void render_frame(uint16_t* pixels,unsigned ms){
+    now=ms;
+    Canvas c{pixels};
+    net::read(radio);
+    if(first && (*radio.saved || radio.state==net::Scanning || radio.state==net::Unavailable ||
+        *radio.message)) {
+        first=false;
+        if(*radio.saved) go(Home);
+        else if(radio.state!=net::Unavailable) go(Networks);
+    }
+    if(pref.timeout && now-last>=unsigned(pref.timeout)*1000 && !asleep) {
+        asleep=true;light();
+        if(screen==Pass)go(Wifi);
+    }
+    if(screen==Home) {
+        ui.radar.refresh(ms/1000);
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind);
+        if(ui.page==skydar::Radar) {
+            c.box(674,8,126,41,0x142945);
+            c.disk(691,28,5,radio.state==net::Online?aqua:muted);
+            c.text(702,19,"Wi-Fi",16,ice);
+        } else {
+            c.box(615,12,185,47,bg);
+            c.text(617,27,"SIMULATED",16,gold);
+        }
+        gear(c);
+    } else drawSettings(c);
+}
