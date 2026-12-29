@@ -29,13 +29,13 @@ def read_image(archive, name="skydar_probe.bin"):
 PIN = "fa5c31cd350291484da033c8d14f91b500a7e0f48ac32816f8b42f8e5c0eb8ab"
 
 
-STATION_PIN = "b627da9bb787bc1a9485402e109f5edac44d58b1954f9397675f02f6c31d74ba"
+STATION_PIN = "b905bff7607d8c6dfa1145529c8f794bc0d0ca876472b36b1a6f0c49beedd45a"
 
 
 def verified_image(path=None, station=False):
     kind = "station" if station else "probe"
     expected = STATION_PIN if station else PIN
-    run_id = "52459287154" if station else "52457944326"
+    run_id = "52460735714" if station else "52457944326"
     # Browsers can append a numeric suffix or extract the ZIP automatically.
     candidates = [path] if path else (Path.home() / "Downloads").glob(f"skydar-s3-ram-{kind}*")
     for candidate in candidates:

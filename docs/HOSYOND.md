@@ -20,9 +20,13 @@ Host pattern test from repository root: `cc -std=c11 -Iprobe/main tools/test_bar
 
 ## Interactive station in RAM
 
-The separate hosyond/ ESP-IDF 5.5.5 project uses the V3 pin map, two 800 × 480 RGB565 buffers in octal PSRAM and the shared Station renderer from p4/main. The RGB callback copies ten lines at a time into internal memory and swaps buffers at the start of a frame. No network, credentials or live feeds. This demo tests the PSRAM path and interaction, which were outside V3.
+The separate hosyond/ ESP-IDF 5.5.5 project uses the V3 pin map, two 800 × 480 RGB565 buffers in octal PSRAM and the shared Station model and touch logic from p4/main. The RGB callback copies ten lines at a time into internal memory and swaps buffers at the start of a frame. No network, credentials or live feeds. This demo tests the PSRAM path and interaction, which were outside V3.
 
-Download [the station artifact](https://github.com/ResonantEcho/Skydar/actions/runs/52459287154/artifacts/18118119271) to Downloads. Use the matching repository helper with esptool 5.7.0, keeping only the USB serial cable connected.
+The owner confirmed V4 worked on the Hosyond. V5 replaces the block font with blended DM Sans and adds a dedicated RGB565 renderer. On the radar, mint represents altitude below 10,000 ft, blue 10,000 to 29,999 ft and violet 30,000 ft or higher. Amber highlights the selected flight. Coral with a slash marks stale data. The dotted tail is a heading cue, not position history. The forecast and air quality illustrations use the sample data. V5 physical performance is pending.
+
+Rebuild the font subset with `python3 tools/pack_font.py DMSans_700Bold.ttf > hosyond/main/font.h` using Pillow. Keep [the OFL notice](../hosyond/OFL.txt) with redistributions. Render a preview with `g++ -std=c++17 -O2 -Ip4/main -Iskydar tools/station_preview.cpp -o /tmp/preview && /tmp/preview > /tmp/screens.ppm`. The output contains four PPM images.
+
+Download [the V5 station artifact](https://github.com/ResonantEcho/Skydar/actions/runs/52460735714/artifacts/18117814508) to Downloads. Use the matching repository helper with esptool 5.7.0, keeping only the USB serial cable connected.
 
 ~~~sh
 python tools/touch_probe.py --station -p /dev/cu.usbserial-110
@@ -77,6 +81,6 @@ Keep the Skydar-backup folder in your user profile private. A successful backup 
 
 ## Engineering handoff
 
-Physical station testing is pending. Confirm the backup digest before any persistent install. Follow up with native Wi-Fi and aircraft data while measuring frame stability. Preserve the P4 project.
+V5 physical station testing is pending. Confirm the backup digest before any persistent install. Follow up with native Wi-Fi and aircraft data while measuring frame stability. Preserve the P4 project.
 
 Host checks use simulated ports and esptool responses. Run `python -m unittest discover -s tools`.
