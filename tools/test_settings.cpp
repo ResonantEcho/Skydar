@@ -55,6 +55,10 @@ int main(){
     f.aps[3]={"Office",-78,true};
     std::strcpy(f.message,"Choose a network");
     device_init();display_ready();draw();
+    assert(showIntro);
+    tapAt(715,40);assert(showIntro && first);
+    ms=intro::duration-2;draw();assert(showIntro);
+    draw();assert(!showIntro);
     assert(screen==Networks);capture();
     tapAt(150,244);assert(screen==Networks);
     tapAt(130,120);assert(screen==Pass);

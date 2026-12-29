@@ -1,4 +1,5 @@
 #include "keyboard.h"
+#include "splash.h"
 #include "wifi.h"
 #include "preferences.h"
 #include "station.h"
@@ -120,7 +121,8 @@ void drawSettings(Canvas& c) {
             c.text(327,y+23,buf,16,muted);
             c.text(737,y+19,">",24,aqua);
         }
-        c.text(26,427,"Skydar V6    /    ESP32-S3    /    800 x 480    /    Aircraft and weather simulated",16,muted);
+        std::snprintf(buf,sizeof buf,"Skydar %s    /    ESP32-S3    /    Aircraft and weather simulated",intro::version());
+        c.text(26,427,buf,16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
         button(c,510,14,123,"Rescan");
@@ -241,7 +243,7 @@ void tap(int x,int y) {
         target[0]=0;go(Wifi);
     }
 }
-bool first=true;
+bool first=true,showIntro=true;
 }
 
 extern "C" void device_init(){
@@ -251,6 +253,7 @@ extern "C" void device_init(){
 }
 extern "C" void display_ready(){ready=true;light();}
 extern "C" void release_touch(int x,int y,int u,int v) {
+    if(showIntro) return;
     first=false;
     last=now;
     if(asleep){asleep=false;light();return;}
@@ -263,6 +266,8 @@ extern "C" void release_touch(int x,int y,int u,int v) {
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
     Canvas c{pixels};
+    if(showIntro && ms<intro::duration) {intro::draw(c,ms); return;}
+    showIntro=false;
     net::read(radio);
     if(first && (*radio.saved || radio.state==net::Scanning || radio.state==net::Unavailable ||
         *radio.message)) {

@@ -38,3 +38,7 @@ The four pages share one renderer with desktop previews. Simulated traffic and r
 [Run 51139633288](https://github.com/ResonantEcho/Skydar/actions/runs/51139633288) passed for 952f72d. The 2.1-inch S3 builds the demo, LAN and public snapshot modes. The P4 demo shares traffic.h and demo.h but has its own BSP and graphics backend. Avoid treating S3 network tests as P4 hardware evidence.
 
 [First 4.3-inch P4 build and desktop checks](https://github.com/ResonantEcho/Skydar/actions/runs/51205395391) passed at 8871eea. See P4.md for build warnings and hardware checks.
+
+## Startup branding
+
+The Hosyond device branch displays an animated 2.2-second radar splash with "Developed by Joshua Franklin" while network startup proceeds. The device reads the ESP-IDF app version from metadata populated via device/version.txt. Current development version 0.6.1-dev. Bump it for release. Validate on the next settings-preserving upgrade. Do not use the original merged installer to upgrade an existing unit.
