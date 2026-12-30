@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.7
+
+[Installation and verification](docs/RC.md). Motion is limited to precipitation and storm illumination. Keep artwork separate from the public build. Verify on the 5-inch S3 under active HTTPS, including touch latency, free PSRAM, sleep and wake. Check for flicker or clipping in both day and night modes.
+
 ## Hosyond RC.6
 
 [Weather animation and timing](docs/RC.md). Weather scene rendering uses the current code and daylight at the saved location. Host regression tests compare day and night frames for 21 codes, checking that motion stays in the illustration. Hardware timing, refresh stability and sleep still need a device check.

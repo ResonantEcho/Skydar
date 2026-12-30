@@ -31,9 +31,11 @@ class UpgradeTest(unittest.TestCase):
         self.rc3 = example(10)
         self.rc4 = example(11)
         self.rc5 = example(12)
+        self.rc6 = example(13)
         self.installed = self.v6
         patches = [
             patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
+                           RC6_SIZE=len(self.rc6), RC6_SHA=app.digest(self.rc6),
                            RC5_SIZE=len(self.rc5), RC5_SHA=app.digest(self.rc5),
                            RC4_SIZE=len(self.rc4), RC4_SHA=app.digest(self.rc4),
                            RC3_SIZE=len(self.rc3), RC3_SHA=app.digest(self.rc3),
@@ -60,7 +62,7 @@ class UpgradeTest(unittest.TestCase):
         data = b"\xe9" + bytes(4095)
         (self.folder / "factory.bin").write_bytes(data)
         (self.folder / "factory.bin.sha256").write_text(app.digest(data) + "  factory.bin")
-        self.zip = self.root / "Downloads" / "skydar-hosyond-rc (2).zip"
+        self.zip = self.root / "Downloads" / "skydar-hosyond-rc7.zip"
         self.zip.parent.mkdir()
         with zipfile.ZipFile(self.zip, "w") as z:
             z.writestr(app.NAME, self.rc)
@@ -117,6 +119,21 @@ class UpgradeTest(unittest.TestCase):
         app.upgrade("port", self.root, "rollback")
         self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
         self.chip.hard_reset.assert_called_once()
+
+    def test_rc6_rollback_preserves_earlier_record(self):
+        previous_marker = self.folder / "skydar-rc6-previous.txt"
+        previous_marker.write_text("rc5")
+        self.installed = self.rc6
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        self.assertEqual((self.folder / "skydar-rc6-app.bin").read_bytes(), self.rc6)
+        self.assertEqual((self.folder / "skydar-rc7-previous.txt").read_text(), "rc6")
+        self.assertEqual(previous_marker.read_text(), "rc5")
+        self.zip.unlink()
+        self.installed = self.rc
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.rc6)])
 
     def test_rc5_rollback(self):
         self.installed = self.rc5
