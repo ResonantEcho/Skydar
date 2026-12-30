@@ -8,13 +8,25 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y libcjson-dev libcurl4-openssl-dev
+      - name: Install missing development headers
+        run: |
+          deps=()
+          for pkg in libcjson-dev libcurl4-openssl-dev; do
+            if ! dpkg -s "$pkg" 2>/dev/null | grep -q '^Status: install ok installed'; then
+              deps+=("$pkg")
+            fi
+          done
+          if (( ${#deps[@]} )); then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends "${deps[@]}"
+          fi
+      - name: Compile the production parsers
+        run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I/usr/include/cjson -Ip4/main -Iskydar tools/provider_check.cpp device/main/location.cpp device/main/weather_feed.cpp -lcjson -lcurl -o /tmp/provider
-          /tmp/provider
+      - name: Check live public endpoints
+        run: /tmp/provider
