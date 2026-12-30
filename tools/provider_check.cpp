@@ -48,11 +48,15 @@ int main() {
     if(traffic) {
         live::Json result(cJSON_Parse(data.get()),cJSON_Delete);
         auto rows=live::field(result.get(),"ac");
+        int gs=0,ias=0,tas=0;
         int category=0,type=0,flags=0,military=0;
         const cJSON* row=nullptr;
         cJSON_ArrayForEach(row,rows) {
             const char* code=cJSON_GetStringValue(live::field(row,"category"));
             const char* model=cJSON_GetStringValue(live::field(row,"t"));
+            gs+=cJSON_IsNumber(live::field(row,"gs"));
+            ias+=cJSON_IsNumber(live::field(row,"ias"));
+            tas+=cJSON_IsNumber(live::field(row,"tas"));
             auto bits=live::field(row,"dbFlags");
             if(code && std::strlen(code)==2 && code[1]>='1' && code[1]<='7') ++category;
             if(model && *model) ++type;
@@ -61,6 +65,7 @@ int main() {
                 if(bits->valueint & 1) ++military;
             }
         }
+        std::printf("Speeds gs=%d ias=%d tas=%d\n",gs,ias,tas);
         std::printf("Metadata rows=%d category=%d type=%d dbFlags=%d military=%d\n",
                     cJSON_GetArraySize(rows),category,type,flags,military);
     }
