@@ -1,4 +1,4 @@
-"""Hosyond V6 or RC1 through RC6 to RC7 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+"""Hosyond V6 or RC1 through RC7 to RC8 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
 import argparse
 import hashlib
 import os
@@ -25,7 +25,9 @@ RC5_SIZE = 1011584
 RC5_SHA = "7bb7525cb8f1d73c95ba38349bfc18dbce6b5ad4b891257ea1d9673b0fa0afd1"
 RC6_SIZE = 1013552
 RC6_SHA = "98ea74b69430cc1d70223b46085b10f36bdc39c9a3bcceed73c51fabde6d3a72"
-RC_SHA = "8027d308a6f94d831e844a2df973cedb05ce4dbef7a6acd243c328e067af0843"
+RC7_SIZE = 1930784
+RC_SHA = "b953312d28d575e22143c10a3144f2485c374e3c860547c1fea556aa1500e0b6"
+RC7_SHA = "8027d308a6f94d831e844a2df973cedb05ce4dbef7a6acd243c328e067af0843"
 FLASH_SIZE = 16 * 1024 * 1024
 APP, LIMIT = 0x10000, 0x400000
 NAME = "skydar_device.bin"
@@ -52,7 +54,7 @@ def validate(data, expected):
 
 
 def firmware(downloads):
-    for path in downloads.glob("skydar-hosyond-rc7*"):
+    for path in downloads.glob("skydar-hosyond-rc8*"):
         try:
             if path.is_dir():
                 app = path / NAME
@@ -70,7 +72,7 @@ def firmware(downloads):
                 return validate(data, RC_SHA)
         except (OSError, KeyError, RuntimeError, zipfile.BadZipFile):
             continue
-    raise SystemExit("No verified RC7 in Downloads. Keep skydar-hosyond-rc7.zip or its extracted folder.")
+    raise SystemExit("No verified RC8 in Downloads. Keep skydar-hosyond-rc8.zip or its extracted folder.")
 
 
 def backup_folder(chip, root):
@@ -102,11 +104,12 @@ def check_layout(esp):
 def previous_apps():
     return {"v6": (V6_SIZE, V6_SHA), "rc1": (RC1_SIZE, RC1_SHA), "rc2": (RC2_SIZE, RC2_SHA),
             "rc3": (RC3_SIZE, RC3_SHA), "rc4": (RC4_SIZE, RC4_SHA),
-            "rc5": (RC5_SIZE, RC5_SHA), "rc6": (RC6_SIZE, RC6_SHA)}
+            "rc5": (RC5_SIZE, RC5_SHA), "rc6": (RC6_SIZE, RC6_SHA),
+            "rc7": (RC7_SIZE, RC7_SHA)}
 
 
 def save_previous(esp, folder):
-    print("Checking installed V6 or RC1 through RC6 app. Allow about 2 minutes.", flush=True)
+    print("Checking installed V6 or RC1 through RC7 app. Allow about 2 minutes.", flush=True)
     size = 256 * 1024
     length = max(size for size, _ in previous_apps().values())
     data = b"".join(esp.read_flash(APP + i, min(size, length - i))
@@ -116,7 +119,7 @@ def save_previous(esp, folder):
             data = validate(data[:length], expected)
             break
     else:
-        raise SystemExit("Installed app does not match V6 or RC1 through RC6.")
+        raise SystemExit("Installed app does not match V6 or RC1 through RC7.")
     path = folder / f"skydar-{version}-app.bin"
     if not path.exists():
         with path.open("xb") as f:
@@ -148,22 +151,22 @@ def upgrade(port, root, mode="check"):
         writing = False
         try:
             folder = backup_folder(chip, root)
-            marker = folder / "skydar-rc7-previous.txt"
+            marker = folder / "skydar-rc8-previous.txt"
             esp = esptool.run_stub(chip)
             esptool.attach_flash(esp)
             check_layout(esp)
             if mode == "rollback":
                 # Permit recovery even when a previous app write was interrupted.
-                require(marker.is_file(), "Missing RC7 rollback record.")
+                require(marker.is_file(), "Missing RC8 rollback record.")
                 version = marker.read_text(encoding="ascii")
-                require(version in previous_apps(), "Invalid RC7 rollback record.")
+                require(version in previous_apps(), "Invalid RC8 rollback record.")
                 length, expected = previous_apps()[version]
                 old = folder / f"skydar-{version}-app.bin"
                 require(old.is_file() and old.stat().st_size == length, "Missing or incomplete rollback app.")
                 data = validate(old.read_bytes(), expected)
             else:
                 version = save_previous(esp, folder)
-                print(f"Verified RC7, factory backup, V6 layout and {version.upper()} rollback file.")
+                print(f"Verified RC8, factory backup, V6 layout and {version.upper()} rollback file.")
             if mode == "check":
                 print("Check complete. No flash writes.")
                 return

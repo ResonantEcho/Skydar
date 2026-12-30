@@ -1,6 +1,14 @@
-# Skydar 1.0.0-rc.7 • Hosyond 5-inch
+# Skydar 1.0.0-rc.8 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC8 dashboard
+
+Tap the SKYDAR wordmark to open About. Tap anywhere to return. The version and developer now use 24 px type on both About and the startup screen. Traffic board headings use three 24 px digits with a drawn degree symbol.
+
+Radar and Traffic board display statute miles. Internal ranges stay in nautical miles so saved coverage and filtering remain unchanged. Aircraft cards use feet, pounds and statute miles. Weather defaults to Fahrenheit, mph and inches of mercury. Explicit temperature and wind choices persist. Air quality keeps the conventional pollutant concentrations and US AQI.
+
+A saved request deadline after restart or location change displays a countdown when no tracks are visible. A provider rate-limit response triggers a separate 24-hour retry delay. Rebooting will not clear it.
 
 ## Timing and animated weather
 
@@ -12,31 +20,31 @@ On the Weather screen, the current [Open-Meteo weather code and is_day flag](htt
 
 Radar is the default after initial Wi-Fi setup, including when the board was showing the list before shutdown. Tap Traffic board above the aircraft details or swipe left from Radar. Swipe right from Weather for the same list. Use Previous and Next for six rows at a time. Tap a flight to select it on Radar, or use the Radar button to return without changing selection. Swipe left from the list to continue to Weather.
 
-Both views share the current 25, 50 or 100 NM range and the same nearest 32 qualifying tracks. No extra network calls. The board shows the provider type code when available, altitude in feet, ground speed in mph, distance in nautical miles and track in degrees. A coral icon marks positions older than 180 seconds. The highlighted row follows the selected aircraft identifier. Position expiry and changes in range can remove the selection.
+Both views share the current 28.8, 57.5 or 115.1 mi range and the same nearest 32 qualifying tracks. No extra network calls. The board shows the provider type code when available, altitude in feet, ground speed in mph, distance in statute miles and track in degrees. A coral icon marks positions older than 180 seconds. The highlighted row follows the selected aircraft identifier. Position expiry and changes in range can remove the selection.
 
 ## Aircraft specifications
 
-Tap the selected aircraft’s Specs button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. Fuel capacity and reference performance are only shown when available. Use Radar or swipe to leave the reference page.
+Tap the selected aircraft’s Specs button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. The model name appears above the callsign when matched. Other aircraft show the reported type code or a fallback. Engine options describe the family, not an individual aircraft. Use Radar or swipe to leave the reference page.
 
 ## Display changes
 
-* Tap an aircraft for ground speed in mph alongside altitude, track and distance. The feed reports gs in knots. Multiply by 1852 / 1609.344 before rounding to whole mph. Radar and Traffic Board share the same converted value. This does not affect weather wind units, nautical mile distances or reference cruise speeds. Zero stays visible. Missing, invalid or out-of-range data shows N/A. Position age appears below the four readings. These are snapshots, with no extrapolation between updates.
+* Tap an aircraft for ground speed in mph alongside altitude, track and distance. The feed reports gs in knots. Multiply by 1852 / 1609.344 before rounding to whole mph. Radar and Traffic Board share the same converted value. Weather wind units are independently selectable. Zero stays visible. Missing, invalid or out-of-range data shows N/A. Position age appears below the four readings. These are snapshots, with no extrapolation between updates.
 * The [public sample](https://github.com/ResonantEcho/Skydar/actions/runs/52660918838) contained ground speed on 97 of 97 reports, with no indicated or true airspeed values. Coverage varies by receiver and aircraft.
 
 * The startup screen runs for 5.2 seconds. Network setup can proceed while the intro is visible.
-* 25 NM is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 50 NM again in Display and units to keep that range on reboot. Radar buttons only change the current view.
+* 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5 or RC6 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6 or RC7 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc7.zip` to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc8.zip` to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
 cd ~/Skydar
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5 or RC6 app. They save the verified app beside factory.bin. Use the new RC7 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6 or RC7 app. They save the verified app beside factory.bin. Use the new RC8 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
@@ -48,7 +56,7 @@ caffeinate -i ~/SkydarEnv/bin/python ~/Skydar/upgrade_device.py -p /dev/cu.usbse
 
 The intro shows the firmware version and developer. Confirm Wi-Fi in Settings. Enter a location such as San Francisco, CA or a five-digit US ZIP. A city must have one matching result among the first ten. If ambiguous, use the state or decimal latitude,longitude. Coordinates skip geocoding and appear as coordinates. Allow time for synchronization and HTTPS. Blocked NTP can leave the display on Syncing clock.
 
-* Radar shows the nearest 32 qualifying positions within 100 NM, filtered locally by range. Tap a plane for details. The sweep is decorative. Positions stay fixed between reports, turn stale after 180 seconds and expire after 300 seconds. Absence of tracks does not imply empty airspace.
+* Radar shows the nearest 32 qualifying positions within 115.1 mi, filtered locally by range. Tap a plane for details. The sweep is decorative. Positions stay fixed between reports, turn stale after 180 seconds and expire after 300 seconds. Absence of tracks does not imply empty airspace.
 * Swipe to Weather, 7 days and Air quality. The header shows the resolved place and provider sample age. Weather and air models expire independently after one and three hours. Forecast requests normally run every 15 minutes. No synthetic fallback.
 * The network worker publishes snapshots under a mutex. Location revisions discard late results. One ADSB.lol attempt per 180 seconds per board is reserved in NVS across reboots. HTTP 429 triggers a 24-hour pause. A shared IP may still exhaust its allowance.
 
@@ -60,7 +68,9 @@ Aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licen
 
 ## Verification and release gates
 
-[RC7 build 52669420334](https://github.com/ResonantEcho/Skydar/actions/runs/52669420334) passed. The public artifact is a template with fallback illustrations. The updater accepts only the private 1,930,784-byte application with SHA-256 `8027d308a6f94d831e844a2df973cedb05ce4dbef7a6acd243c328e067af0843`. ESP image checks, 25 Python tests, RC6 backup capture and host tests with both render paths passed. Physical validation pending.
+[RC8 device CI](https://github.com/ResonantEcho/Skydar/actions/runs/52702750473) and [RAM CI](https://github.com/ResonantEcho/Skydar/actions/runs/52702750430) passed. The public build is a template. The private app is 1,931,648 bytes, SHA-256 `b953312d28d575e22143c10a3144f2485c374e3c860547c1fea556aa1500e0b6`. RC8 reuses the unchanged RC7 tile format and private artwork. Both rendering paths, ESP checksums, 26 Python tests and a simulated RC7 upgrade and rollback with the actual app binaries passed. Physical verification pending.
+
+Historical [RC7 build 52669420334](https://github.com/ResonantEcho/Skydar/actions/runs/52669420334) passed. The public artifact is a template with fallback illustrations. The RC7 updater accepts only the private 1,930,784-byte application with SHA-256 `8027d308a6f94d831e844a2df973cedb05ce4dbef7a6acd243c328e067af0843`. ESP image checks, 25 Python tests, RC6 backup capture and host tests with both render paths passed. Physical validation pending.
 
 Clouds, sun, moon and fog stay still. Rain and snow fall inside the illustration. A brief local flash fades during storms. To package locally with esptool 5.7.0, use `python tools/pack_weather.py skydar_device.bin tiles.raw private.bin`. Keep the tile pack and packed binary private pending redistribution clearance. The pack starts with ASCII `SKYDAR_WX_PACK7!` followed by ten 208 × 220 RGB565 little-endian tiles in the order defined by hosyond/main/calm.h. Retain the original private ZIP for recovery. A new build requires a separate verified installer pin.
 

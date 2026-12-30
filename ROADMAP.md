@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.8
+
+[Upgrade and verification](docs/RC.md). The live S3 display now uses US units, type-based model names, engine examples, consistent track digits and an About screen. Retry countdowns use the saved budget deadline. Keep SD optional. No SD data is required to run RC8. Test the About return gesture, saved range, retry after restart, offline behavior and on-device typography before release.
+
 ## Hosyond RC.7
 
 [Installation and verification](docs/RC.md). Motion is limited to precipitation and storm illumination. Keep artwork separate from the public build. Verify on the 5-inch S3 under active HTTPS, including touch latency, free PSRAM, sleep and wake. Check for flicker or clipping in both day and night modes.
