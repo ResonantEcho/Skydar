@@ -82,8 +82,10 @@ void addRecord(skydar::Frame& f, const cJSON* a, double lat, double lon, double 
     const double track = number(a, "track");
     if (!(alt >= -2000 && alt <= 100000 && alt == std::floor(alt) &&
           age >= 0 && age + lag <= 300 && track >= 0 && track <= 360)) return;
+    const double gs = number(a, "gs");
+    const int knots = gs >= 0 && gs <= 5000 ? int(std::lround(gs)) : -1;
     skydar::add(f, lat, lon, number(a,"lat"), number(a,"lon"), float(track),
-                float(age+lag), *label ? label : id, int(alt), id);
+                float(age+lag), *label ? label : id, int(alt), id, knots);
 }
 
 // Parse only the envelope and one aircraft at a time. Cap both envelope

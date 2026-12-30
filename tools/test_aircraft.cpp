@@ -16,6 +16,17 @@ int main() {
     auto& a = f.targets[0];
     assert(a.heading == 0 && a.ageSec == 4.5 && a.altitudeFt == 10000);
     assert(!std::strcmp(a.callsign,"SK123") && !std::strcmp(a.identity,"abc123"));
+    assert(a.groundSpeedKt==-1);
+    auto speed = [&](const char* value, int expected) {
+        auto record = row.substr(0,row.size()-1) + R"(,"gs":)" + value + "}";
+        assert(parse(header+record+"]}") && f.count==1 && a.groundSpeedKt==expected);
+    };
+    speed("445.7",446);
+    speed("0",0);
+    speed("null",-1);
+    speed("-1",-1);
+    speed("1e300",-1);
+    speed(R"("123")",-1);
     assert(a.x == 366 && a.y == 240);
     assert(!parse(header + row + ",]}"));
     assert(!parse(header + row + "]"));

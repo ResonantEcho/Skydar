@@ -107,17 +107,25 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         const auto& p=f.targets[selected];
         c.text(500,46,p.callsign,c.width(p.callsign,40)>220?24:40,gold);
         c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
-        const char* labels[]={"Altitude","Distance","Track","Position age"};
+        const char* labels[]={"Altitude","Distance","Track",f.snapshot?"Ground speed":"Position age"};
         unsigned ink[]={aqua,blue,violet,p.ageSec>(f.snapshot?180:30)?coral:gold};
         for(int i=0;i<4;i++) {
-            int x=500+i%2*145,y=109+i/2*86;
+            int x=500+i%2*145,y=99+i/2*82;
             c.round(x,y,136,78,13,0x0b1d34);
             c.text(x+13,y+11,labels[i],16,muted);
             if(i==0) std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
             if(i==1) std::snprintf(t,sizeof t,"%.1f NM",p.distanceNm);
             if(i==2) std::snprintf(t,sizeof t,"%03d deg",int(p.heading));
-            if(i==3) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
+            if(i==3) {
+                if(!f.snapshot) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
+                else if(p.groundSpeedKt<0) std::snprintf(t,sizeof t,"N/A");
+                else std::snprintf(t,sizeof t,"%d kt",p.groundSpeedKt);
+            }
             c.text(x+13,y+36,t,24,ink[i]);
+        }
+        if(f.snapshot) {
+            std::snprintf(t,sizeof t,"Position age  %.0f s",p.ageSec);
+            c.center(640,267,t,16,p.ageSec>180?coral:muted);
         }
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
