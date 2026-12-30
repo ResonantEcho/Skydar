@@ -5,6 +5,7 @@ namespace live {
 Snapshot mock;
 void start(const char*) {}
 void change(const char*) {mock={};}
+void selectSource(bool) {mock.tracks={};mock.fetched=0;}
 void read(Snapshot& out){out=mock;}
 }
 namespace net {
@@ -140,6 +141,14 @@ int main(){
     release_touch(400,200,200,200);draw();assert(screen==Home && ui.page==skydar::Weather);
     release_touch(200,200,400,200);draw();assert(screen==Traffic);
     tapAt(52,26);assert(screen==Home && ui.page==skydar::Radar);
+    tapAt(745,70);assert(screen==Spotlight);
+    tapAt(680,30);assert(screen==Spotlight);
+    m.fetched-=301;draw();assert(screen==Spotlight && !ui.radar.key[0]);
+    m.fetched+=301;draw();assert(!ui.radar.key[0]);
+    std::strcpy(ui.radar.key,"abc123");draw();
+    tapAt(72,30);assert(screen==Home);
+    assert(!std::strcmp(spotlight::category("A7"),"Rotorcraft"));
+    assert(!std::strcmp(spotlight::category(""),"Unknown"));
     auto original=m.tracks;
     for(int i=0;i<31;i++) {
         char id[12];
@@ -151,7 +160,8 @@ int main(){
     tapAt(722,440);assert(trafficPage==5);
     tapAt(125,380);assert(screen==Traffic);
     tapAt(125,115);assert(screen==Home && !std::strcmp(ui.radar.key,"A30"));
-    tapAt(742,70);assert(screen==Specs && !std::strcmp(reference->code,"C172"));
+    tapAt(742,70);assert(screen==Spotlight);
+    tapAt(699,32);assert(screen==Specs && !std::strcmp(reference->code,"C172"));
     tapAt(72,30);assert(screen==Home && ui.page==skydar::Radar);
     for(const auto& model:specs::models) {
         assert(specs::find(model.code)==&model);
@@ -172,6 +182,9 @@ int main(){
     refreshData(m.fetched+3601);assert(!ui.data.weatherTime && ui.data.airTime);
     refreshData(m.fetched+10801);assert(!ui.data.airTime);
     tapAt(765,33);assert(screen==Menu);capture();
+    tapAt(160,430);assert(screen==Sources && !personal);
+    tapAt(400,238);assert(screen==Menu && personal && !m.tracks.count);
+    tapAt(160,430);tapAt(400,122);assert(screen==Menu && !personal);
     tapAt(300,273);assert(screen==Options);
     assert(prefs::pwm==75);
     auto day=image[0];

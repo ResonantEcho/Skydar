@@ -12,6 +12,10 @@ struct Target {
     char identity[12];
     int groundSpeedMph = -1; // Negative means unavailable. Zero is a valid report.
     char typeCode[5]{};
+    char registration[13]{};
+    char category[3]{};
+    int verticalFpm = 99999; // Unknown. Zero is valid level flight.
+    bool military = false; // Positive database flag only. False includes unknown.
 };
 
 struct Frame {
@@ -26,7 +30,9 @@ struct Frame {
 inline bool add(Frame& f, double centerLat, double centerLon, double lat,
                 double lon, float heading, float ageSec, const char* callsign,
                 int altitudeFt, const char* identity = nullptr, int groundSpeedMph = -1,
-                const char* typeCode = nullptr) {
+                const char* typeCode = nullptr, Target** inserted = nullptr) {
+    // Optional metadata may be filled in place until the next sorted insert.
+    if (inserted) *inserted = nullptr;
     if (f.count < 0 || f.count > 32 || !std::isfinite(f.rangeNm) ||
         !(f.rangeNm > 0 && std::abs(centerLat) <= 90 && std::abs(lat) <= 90 &&
           std::abs(centerLon) <= 180 && std::abs(lon) <= 180 &&
@@ -68,6 +74,7 @@ inline bool add(Frame& f, double centerLat, double centerLon, double lat,
         --pos;
     }
     f.targets[pos] = t;
+    if (inserted) *inserted = &f.targets[pos];
     return true;
 }
 

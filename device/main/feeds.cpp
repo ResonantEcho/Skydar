@@ -37,6 +37,7 @@ esp_err_t receive(esp_http_client_event_t* event) {
 SemaphoreHandle_t lock;
 char query[65]{};
 unsigned revision=0;
+bool personalMode=false;
 Snapshot published,working;
 bool publish(unsigned id) {
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -48,6 +49,7 @@ bool publish(unsigned id) {
 void worker(void*) {
     static net::Status wifi;
     unsigned id=0;
+    bool personal=false;
     char location[65]{};
     double lat=0,lon=0;
     bool synced=false;
@@ -58,8 +60,10 @@ void worker(void*) {
         if(id!=revision) {
             id=revision;
             std::memcpy(location,query,sizeof location);
+            personal=personalMode;
             working=published;
-            lookup=radar=forecast=0;
+            lookup=radar=0;
+            if(!*working.city) forecast=0;
         }
         xSemaphoreGive(lock);
         if(!*location) continue;
@@ -87,13 +91,13 @@ void worker(void*) {
         }
         if(now>=radar) {
             std::uint32_t retryAt=0;
-            int code=aircraft(lat,lon,working.tracks,retryAt);
+            int code=aircraft(lat,lon,working.tracks,retryAt,personal);
             if(code==200) working.fetched=std::time(nullptr);
             std::snprintf(working.traffic,sizeof working.traffic,"%s",
                           code==200?"No tracks in range":"Aircraft unavailable");
             // A persisted budget delay can outlast a reboot or location change.
             // Use its deadline rather than probing NVS every 30 seconds.
-            radar=retryAt ? time_t(retryAt) : std::time(nullptr)+180;
+            radar=retryAt ? time_t(retryAt) : std::time(nullptr)+(personal?(code==200?15:60):180);
             working.retryAt=retryAt;
             if(!publish(id)) continue;
         }
@@ -138,6 +142,18 @@ void change(const char* location) {
     std::snprintf(query,sizeof query,"%s",location);
     published={};
     if(*query) published.status="Syncing clock";
+    xSemaphoreGive(lock);
+}
+void selectSource(bool personal) {
+    if(!lock) return;
+    xSemaphoreTake(lock,portMAX_DELAY);
+    if(personalMode!=personal) {
+        personalMode=personal;
+        ++revision;
+        published.tracks={};
+        published.fetched=published.retryAt=0;
+        std::strcpy(published.traffic,"Loading aircraft");
+    }
     xSemaphoreGive(lock);
 }
 void start(const char* location) {

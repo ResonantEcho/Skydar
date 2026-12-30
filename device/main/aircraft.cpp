@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <memory>
+#include <initializer_list>
 #ifdef ESP_PLATFORM
 #include "esp_heap_caps.h"
 #include "nvs.h"
@@ -86,8 +87,33 @@ void addRecord(skydar::Frame& f, const cJSON* a, double lat, double lon, double 
     // ADS-B reports knots. Convert before rounding so fractional reports retain precision.
     constexpr double mphPerKnot = 1852.0 / 1609.344;
     const int mph = gs >= 0 && gs <= 5000 ? int(std::lround(gs * mphPerKnot)) : -1;
-    skydar::add(f, lat, lon, number(a,"lat"), number(a,"lon"), float(track),
-                float(age+lag), *label ? label : id, int(alt), id, mph, cJSON_GetStringValue(field(a,"t")));
+    skydar::Target* target = nullptr;
+    if (!skydar::add(f, lat, lon, number(a,"lat"), number(a,"lon"), float(track),
+                     float(age+lag), *label ? label : id, int(alt), id, mph,
+                     cJSON_GetStringValue(field(a,"t")), &target)) return;
+
+    // Optional readsb metadata. Never truncate a registration into a different one.
+    if (const char* reg = cJSON_GetStringValue(field(a,"r"))) {
+        const size_t n = strnlen(reg,sizeof target->registration);
+        if (n && n < sizeof target->registration && reg[0]!='-' && reg[n-1]!='-' &&
+            std::strspn(reg,"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-")==n)
+            std::memcpy(target->registration,reg,n+1);
+    }
+    if (const char* cat = cJSON_GetStringValue(field(a,"category"))) {
+        if (cat[0]>='A' && cat[0]<='D' && cat[1]>='0' && cat[1]<='7' && !cat[2])
+            std::memcpy(target->category,cat,3);
+    }
+    // Prefer the barometric rate. GNSS/INS is an independent reported fallback.
+    for (const char* key : {"baro_rate","geom_rate"}) {
+        const double rate = number(a,key);
+        if (rate >= -32768 && rate <= 32768 && rate == std::floor(rate)) {
+            target->verticalFpm = int(rate);
+            break;
+        }
+    }
+    const double flags = number(a,"dbFlags");
+    target->military = flags>=0 && flags<=4294967295.0 && flags==std::floor(flags) &&
+                       (std::uint32_t(flags)&1u)!=0;
 }
 
 // Parse only the envelope and one aircraft at a time. Cap both envelope
@@ -153,11 +179,31 @@ struct Reservation {
 #ifdef ESP_PLATFORM
 // A single network worker owns the request budget, including retries and
 // location changes. Reserve in NVS first, so restarting cannot trigger a burst.
-int aircraft(double lat,double lon,skydar::Frame& out,std::uint32_t& retryAt) {
+int aircraft(double lat,double lon,skydar::Frame& out,std::uint32_t& retryAt,bool personal) {
     retryAt=0;
     if (!(std::abs(lat)<=90 && std::abs(lon)<=180)) return 400;
     const auto now=std::time(nullptr);
     if (now<1577836800 || now>4102444800LL) return 503;
+    // The personal feed has an independent RAM cooldown. Avoid writing
+    // flash every 15 seconds. Only this single HTTPS worker calls aircraft().
+    static std::uint32_t personalNext=0;
+    if(personal) {
+        if(now<personalNext) {retryAt=personalNext;return 425;}
+        personalNext=now+15;
+        Buffer data(static_cast<char*>(heap_caps_malloc(bodyCap,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT)),std::free);
+        if(!data) return 503;
+        char url[112],retry[16]{};
+        std::snprintf(url,sizeof url,"https://opendata.adsb.fi/api/v3/lat/%.2f/lon/%.2f/dist/101",lat,lon);
+        int code=get(url,data.get(),bodyCap,retry);
+        const auto base=std::uint32_t(std::time(nullptr));
+        if(code==429) {
+            skydar::Budget delay;
+            delay.throttle(base,retry);
+            personalNext=retryAt=delay.next;
+        }
+        if(code!=200) return code;
+        return decode(data.get(),lat,lon,double(base),out) ? 200 : 502;
+    }
     Reservation budget;
     if (!budget.load()) return 503;
     if (!budget.limit.reserve(now)) {

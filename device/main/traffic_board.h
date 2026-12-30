@@ -16,7 +16,7 @@ inline void arrow(Canvas& c,int x,int y,float heading,unsigned ink) {
         c.line(tx,ty,tx-std::lround(7*dx+side*6*dy),ty-std::lround(7*dy-side*6*dx),ink,2);
 }
 
-inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* status,bool online) {
+inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* status,bool online,bool personal=false) {
     using namespace sky;
     const auto& f=radar.f;
     char buf[64];
@@ -52,6 +52,7 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         } else if(!row || idx-1!=selected) {
             c.box(22,y,756,1,0x334356);
         }
+        if(a.military) c.circle(35,y+26,19,gold,2);
         plane(c,35,y+26,a.heading,a.ageSec>180?coral:on?gold:0x76b9f8);
         // Up to 11 characters at 13 px advance, leaving 17 px before the type column.
         c.text(60,y+14,a.callsign,21,ice);
@@ -87,6 +88,6 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         std::snprintf(buf,sizeof buf,"Tap a flight for radar    /    Page %d of %d",page+1,lastPage(f.count)+1);
         c.center(400,424,buf,16,ice);
     }
-    c.center(400,450,"ADSB.lol / ODbL",16,muted);
+    c.center(400,450,personal?"https://adsb.fi/":"ADSB.lol / ODbL",16,muted);
 }
 }

@@ -26,5 +26,6 @@ struct Snapshot {
 };
 void start(const char* location);
 void change(const char* location);
+void selectSource(bool personal);
 void read(Snapshot& out);
 }

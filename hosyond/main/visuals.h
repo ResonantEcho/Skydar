@@ -37,7 +37,7 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24+Canvas::width("SKY",24),y-13,"DAR",24,aqua);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr) {
+inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
@@ -116,7 +116,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         const auto& p=f.targets[selected];
         c.text(500,48,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,muted);
         c.text(500,65,p.callsign,Canvas::width(p.callsign,24)>190?18:24,gold);
-        if(!model) plane(c,748,73,p.heading,gold);
+
         const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
         const char* compass[]={"N","NE","E","SE","S","SW","W","NW"};
         for(int i=0;i<4;i++) {
@@ -139,7 +139,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
             c.text(x+11,y+35,t,Canvas::width(t,21)>121?17:21,ice);
         }
         if(f.snapshot) {
-            std::snprintf(t,sizeof t,"Position age  %.0f s",p.ageSec);
+            std::snprintf(t,sizeof t,"%sPosition age  %.0f s",p.military?"MIL   /   ":"",p.ageSec);
             c.center(640,267,t,16,p.ageSec>180?coral:muted);
         }
     } else {
@@ -161,11 +161,11 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         std::snprintf(t,sizeof t,"%.1f mi",miles(range));
         c.center(x+44,410,t,16,active?aqua:ice);
     }
-    if(f.snapshot) c.center(640,451,"ADSB.lol / ODbL",16,muted);
+    if(f.snapshot) c.center(640,451,personal?"https://adsb.fi/":"ADSB.lol / ODbL",16,muted);
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr) {
-    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status,model); return;}
+inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr,bool personal=false) {
+    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status,model,personal); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);
     const char* tabs[]={"Radar","Weather","7 days","Air quality"};

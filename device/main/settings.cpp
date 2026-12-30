@@ -1,4 +1,4 @@
-#include "specs.h"
+#include "spotlight.h"
 #include "traffic_board.h"
 #include "feeds.h"
 #include <ctime>
@@ -11,8 +11,9 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Traffic, Specs, About, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
 Screen screen=Home;
+bool personal=false;
 skydar::Station ui;
 Keyboard keys;
 prefs::Values pref,edit;
@@ -155,8 +156,17 @@ void drawSettings(Canvas& c) {
             c.text(327,y+23,buf,16,muted);
             c.text(737,y+19,">",24,aqua);
         }
-        std::snprintf(buf,sizeof buf,"Skydar %.18s   /   ADSB.lol   /   Open-Meteo   /   CAMS   /   GeoNames",intro::version());
-        c.text(26,427,buf,16,muted);
+        button(c,20,407,310,"Aircraft data source",true);
+        c.text(350,425,personal?"https://adsb.fi/   /   Personal":"ADSB.lol   /   Standard",16,ice);
+    } else if(screen==Sources) {
+        header(c,"Aircraft data source");
+        button(c,24,100,750,"Standard   /   ADSB.lol   /   3 minutes",!personal);
+        c.text(36,167,"Default on startup. Uses a shared daily allowance per public IP.",16,muted);
+        button(c,24,215,750,"Personal   /   adsb.fi   /   15 seconds",personal);
+        c.text(36,281,"Personal, noncommercial use only. Higher data usage.",18,gold);
+        c.text(36,320,"Selecting Personal sends your rounded location to https://adsb.fi/",16,ice);
+        c.text(36,350,"until restart or a source change. Weather stays on Open-Meteo.",16,ice);
+        c.text(36,416,"Open-Meteo   /   CAMS   /   GeoNames",16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
         button(c,510,14,123,"Rescan");
@@ -234,6 +244,13 @@ void tap(int x,int y) {
         }
         if(inside(x,y,20,250,760,66)) {edit=pref;go(Options);}
         if(inside(x,y,20,326,760,66)) go(Reset);
+        if(inside(x,y,20,407,310)) go(Sources);
+    } else if(screen==Sources) {
+        if(inside(x,y,24,100,750) || inside(x,y,24,215,750)) {
+            personal=y>=215;
+            live::selectSource(personal);
+            go(Menu);
+        }
     } else if(screen==Networks) {
         if(inside(x,y,510,14,123) && !busy()) networks();
         if(inside(x,y,470,415,140) && page>0) page--;
@@ -276,7 +293,7 @@ void tap(int x,int y) {
         if(!net::forget()) {note="Wi-Fi busy. Try again.";return;}
         if(screen==Reset) {
             if(!prefs::reset()) {note="Could not clear preferences";return;}
-            pref={};apply();live::change("");
+            pref={};apply();live::change("");personal=false;live::selectSource(false);
         }
         target[0]=0;go(Wifi);
     }
@@ -303,6 +320,12 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
     if(screen==About) {
         if(click || swipe) go(Home);
+    } else if(screen==Spotlight) {
+        if(swipe || (click && inside(u,v,14,12,124,48))) go(Home);
+        else if(click && inside(u,v,611,12,174,48)) {
+            reference=specs::selected(ui.radar);
+            if(reference) go(Specs);
+        }
     } else if(screen==Specs) {
         if(swipe || (click && inside(u,v,16,12,122))) go(Home);
     } else if(screen==Traffic) {
@@ -325,8 +348,7 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     } else if(screen==Home) {
         if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?42:65)) go(About);
         else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
-            reference=specs::selected(ui.radar);
-            if(reference) go(Specs);
+            if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) go(Spotlight);
         } else if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
            (ui.page==skydar::Weather && swipe && dx>0)) {
             int selected=skydar::hdSelected(ui.radar.f,ui.radar.key);
@@ -360,13 +382,18 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     }
     if(screen==About) {intro::draw(c,ms%intro::duration,true);return;}
     if(screen==Specs && reference) {specs::draw(c,*reference);return;}
+    if(screen==Spotlight) {
+        refreshData(std::time(nullptr));
+        spotlight::draw(c,ui.radar,personal?"https://adsb.fi/":"ADSB.lol / ODbL",radio.state==net::Online);
+        return;
+    }
     if(screen==Home || screen==Traffic) {
         refreshData(std::time(nullptr));
         const char* problem=!*pref.location?"Set location in Settings":
             radio.state!=net::Online?"Wi-Fi offline":feed.status;
         if(screen==Traffic) {
             trafficPage=std::min(trafficPage,board::lastPage(ui.radar.f.count));
-            board::draw(c,ui.radar,trafficPage,problem?problem:feed.traffic,radio.state==net::Online);
+            board::draw(c,ui.radar,trafficPage,problem?problem:feed.traffic,radio.state==net::Online,personal);
             return;
         }
         auto stamp=ui.page==skydar::Air?ui.data.airTime:ui.data.weatherTime;
@@ -375,9 +402,9 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
         const auto* model=ui.page==skydar::Radar?specs::selected(ui.radar):nullptr;
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr);
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr,personal);
         if(ui.page==skydar::Radar) {
-            if(model) {
+            if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) {
 
                 glass(c,700,52,90,44,10,aqua,0x174e51,0x153739);
                 c.center(745,64,"More Info",16,aqua);
