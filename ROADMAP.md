@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.3
+
+[Verified build and upgrade](docs/RC.md). Ground speed in knots is in the selected aircraft panel. The Scope, Traffic board and Horizon interface concepts remain previews. Verify live speed and age on the device before changing layouts.
+
 ## December 29, 2026 • Hosyond RC.2
 
 [Upgrade and test notes](docs/RC.md). RC2 starts at 25 NM, previews warm Night mode and backlight changes, and shows startup credits for 5.2 seconds. Confirm the physical backlight response at all levels and verify restart, cancellation, sleep and wake before redesigning the interface.

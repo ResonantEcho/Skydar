@@ -1,23 +1,26 @@
-# Skydar 1.0.0-rc.2 • Hosyond 5-inch
+# Skydar 1.0.0-rc.3 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
 
 ## Display changes
 
+* Tap an aircraft for ground speed in knots alongside altitude, track and distance. The optional gs value rounds to whole knots. Zero stays visible. Missing, invalid or out-of-range data shows N/A. Position age appears below the four readings. These are snapshots, with no extrapolation between updates.
+* The [public sample](https://github.com/ResonantEcho/Skydar/actions/runs/52660918838) contained ground speed on 97 of 97 reports, with no indicated or true airspeed values. Coverage varies by receiver and aircraft.
+
 * The startup screen runs for 5.2 seconds. Network setup can proceed while the intro is visible.
 * 25 NM is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 50 NM again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6 or RC1 on macOS
+## Upgrade from V6, RC1 or RC2 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Download [skydar-hosyond-rc.zip](https://github.com/ResonantEcho/Skydar/actions/runs/52659019523/artifacts/18203017433) to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Download [skydar-hosyond-rc.zip](https://github.com/ResonantEcho/Skydar/actions/runs/52661417105/artifacts/18204161372) to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
 cd ~/Skydar
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6 or RC1 app. They save the verified app beside factory.bin. Use the new RC2 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1 or RC2 app. They save the verified app beside factory.bin. Use the new RC3 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
@@ -41,7 +44,9 @@ Aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licen
 
 ## Verification and release gates
 
-[Build 52659019523](https://github.com/ResonantEcho/Skydar/actions/runs/52659019523) passed. RC2 is 1,005,456 bytes, SHA-256 `25643044b66cb89ac5565b3da91c412606b35ea1952e51f40fb5b81ca20c33ac`. Display and feed tests and 20 Python tests passed. Simulated flash round trips from both V6 and RC1 preserved the settings region. Physical display brightness and rollback remain unverified.
+[Build 52661417105](https://github.com/ResonantEcho/Skydar/actions/runs/52661417105) passed. RC3 is 1006320 bytes, SHA-256 `2f7396e1adfe682d713ccec4b9ba91e589601d02297c6d61502c331e76a024fd`. The app image, version and archive digests passed validation. The firmware host tests and 21 Python tests passed. Hardware verification remains pending.
+
+Historical RC2 [build 52659019523](https://github.com/ResonantEcho/Skydar/actions/runs/52659019523) passed. RC2 is 1,005,456 bytes, SHA-256 `25643044b66cb89ac5565b3da91c412606b35ea1952e51f40fb5b81ca20c33ac`. Display and feed tests and 20 Python tests passed. Simulated flash round trips from both V6 and RC1 preserved the settings region. Physical display brightness and rollback remain unverified.
 
 Historical RC1 [build 52551944917](https://github.com/ResonantEcho/Skydar/actions/runs/52551944917) passed. The 1,004,992-byte app has SHA-256 `600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac`. Archive and image digests, ESP32-S3 target, version and project identity checked. Six C++ test programs and 18 Python tests passed. A simulated flash upgrade and rollback using the actual V6 and RC binaries preserved the test settings region. Physical upgrade still pending.
 
