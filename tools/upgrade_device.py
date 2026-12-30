@@ -1,4 +1,4 @@
-"""Hosyond V6, RC1, RC2 or RC3 to RC4 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+"""Hosyond V6, RC1, RC2, RC3 or RC4 to RC5 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
 import argparse
 import hashlib
 import os
@@ -17,7 +17,9 @@ RC1_SIZE = 1004992
 RC1_SHA = "600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac"
 RC2_SIZE = 1005456
 RC2_SHA = "25643044b66cb89ac5565b3da91c412606b35ea1952e51f40fb5b81ca20c33ac"
-RC_SHA = "03bf9ba1d500d3193fcf84c7e161bedb000d004a7a17ef0049a3ac842dd89205"
+RC_SHA = "7bb7525cb8f1d73c95ba38349bfc18dbce6b5ad4b891257ea1d9673b0fa0afd1"
+RC4_SIZE = 1011568
+RC4_SHA = "03bf9ba1d500d3193fcf84c7e161bedb000d004a7a17ef0049a3ac842dd89205"
 RC3_SIZE = 1006320
 RC3_SHA = "2f7396e1adfe682d713ccec4b9ba91e589601d02297c6d61502c331e76a024fd"
 FLASH_SIZE = 16 * 1024 * 1024
@@ -95,11 +97,11 @@ def check_layout(esp):
 
 def previous_apps():
     return {"v6": (V6_SIZE, V6_SHA), "rc1": (RC1_SIZE, RC1_SHA), "rc2": (RC2_SIZE, RC2_SHA),
-            "rc3": (RC3_SIZE, RC3_SHA)}
+            "rc3": (RC3_SIZE, RC3_SHA), "rc4": (RC4_SIZE, RC4_SHA)}
 
 
 def save_previous(esp, folder):
-    print("Checking installed V6, RC1, RC2 or RC3 app. Allow about 2 minutes.", flush=True)
+    print("Checking installed V6, RC1, RC2, RC3 or RC4 app. Allow about 2 minutes.", flush=True)
     size = 256 * 1024
     length = max(size for size, _ in previous_apps().values())
     data = b"".join(esp.read_flash(APP + i, min(size, length - i))
@@ -109,7 +111,7 @@ def save_previous(esp, folder):
             data = validate(data[:length], expected)
             break
     else:
-        raise SystemExit("Installed app does not match V6, RC1, RC2 or RC3.")
+        raise SystemExit("Installed app does not match V6, RC1, RC2, RC3 or RC4.")
     path = folder / f"skydar-{version}-app.bin"
     if not path.exists():
         with path.open("xb") as f:
@@ -141,22 +143,22 @@ def upgrade(port, root, mode="check"):
         writing = False
         try:
             folder = backup_folder(chip, root)
-            marker = folder / "skydar-rc4-previous.txt"
+            marker = folder / "skydar-rc5-previous.txt"
             esp = esptool.run_stub(chip)
             esptool.attach_flash(esp)
             check_layout(esp)
             if mode == "rollback":
                 # Permit recovery even when a previous app write was interrupted.
-                require(marker.is_file(), "Missing RC4 rollback record.")
+                require(marker.is_file(), "Missing RC5 rollback record.")
                 version = marker.read_text(encoding="ascii")
-                require(version in previous_apps(), "Invalid RC4 rollback record.")
+                require(version in previous_apps(), "Invalid RC5 rollback record.")
                 length, expected = previous_apps()[version]
                 old = folder / f"skydar-{version}-app.bin"
                 require(old.is_file() and old.stat().st_size == length, "Missing or incomplete rollback app.")
                 data = validate(old.read_bytes(), expected)
             else:
                 version = save_previous(esp, folder)
-                print(f"Verified RC4, factory backup, V6 layout and {version.upper()} rollback file.")
+                print(f"Verified RC5, factory backup, V6 layout and {version.upper()} rollback file.")
             if mode == "check":
                 print("Check complete. No flash writes.")
                 return

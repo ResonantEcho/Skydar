@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.5
+
+[Upgrade notes](docs/RC.md). Ground speed is displayed in mph on both Radar and Traffic Board. The parser converts knots once before rounding. Verify matching speed between views on hardware. Range remains in nautical miles and published airspeeds retain their reference units.
+
 ## Hosyond RC.4
 
 Radar stays the startup page after Wi-Fi setup. [Traffic Board](docs/RC.md) shares its snapshot, with six rows per page and selection by aircraft ID. [Model references](docs/AIRCRAFT.md) are local for 12 codes. Next check physical startup, list pagination during refresh, tap selection, return from Specs, night visibility and sustained operation. Scope and Horizon remain design studies.
