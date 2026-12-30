@@ -33,21 +33,109 @@ inline const Model* selected(const skydar::Instrument& r) {
 }
 inline void draw(Canvas& c,const Model& m) {
     using namespace sky;
-    c.box(0,0,800,480,bg);
-    c.round(16,12,122,50,12,aqua);
-    c.center(77,27,"< Radar",16,bg);
-    c.text(160,22,m.name,24,ice);
-    c.text(700,22,m.code,24,aqua);
-    c.text(22,79,"Model reference   /   Capacity and limits vary by configuration",16,muted);
-    const char* labels[]={"Max seats","Max takeoff weight","Range up to","Length","Wingspan","Engines","Engine family / options"};
-    const char* values[]={m.seats,m.weight,m.range,m.length,m.span,m.engines,m.engineFamily};
-    for(int i=0;i<7;i++) {
-        int x=18+257*(i%3),y=116+104*(i/3);
-        int w=i==6?763:249;
-        c.round(x,y,w,95,14,0x152942);
-        c.text(x+16,y+14,labels[i],16,muted);
-        c.text(x+16,y+43,values[i],24,i==6?aqua:ice);
+    constexpr unsigned edge=0x40566c,rule=0x8fa6ba;
+    c.gradient(0,0,800,480,0,0x142233,bg);
+    glass(c,16,12,122,50,12,0x2e827c);
+    c.line(37,37,44,30,aqua,2); c.line(37,37,44,44,aqua,2);
+    c.center(85,26,"Radar",18,ice);
+    c.text(158,21,m.name,24,ice);
+    glass(c,686,16,98,42,11,0x337577,0x193c42,0x153037);
+    c.center(735,25,m.code,21,aqua);
+    c.text(18,76,"Model reference   /   Capacity and limits vary by configuration",16,muted);
+
+    // Schematic, not to scale. Dimensions use the matching manufacturer's values.
+    glass(c,16,112,252,214,14);
+    constexpr int cx=132;
+    const bool prop=!std::strcmp(m.code,"C172");
+    const int nose=prop?146:129, tail=prop?285:296;
+    for(int x=42;x<244;x+=18) c.box(x,128,1,180,0x243649);
+    for(int y=134;y<307;y+=18) c.box(34,y,201,1,0x243649);
+    c.line(232,nose,232,tail,rule,1);
+    c.line(42,310,222,310,rule,1);
+    for(int s:{-1,1}) {
+        const int tip=cx+s*90;
+        c.line(tip,305,tip,315,rule,1);
+        const int tick=s<0?nose:tail;
+        c.line(227,tick,237,tick,rule,1);
+        auto stroke=[&](int x,int y,int u,int v,unsigned ink,int w=2) {
+            c.line(cx+s*x,y,cx+s*u,v,ink,w);
+        };
+        if(prop) {
+            stroke(0,nose,26,nose,aqua);
+            stroke(9,184,88,184,aqua);
+            stroke(88,184,90,195,blue);
+            stroke(90,195,9,205,blue);
+            stroke(11,191,86,191,edge,3);
+            stroke(5,264,31,269,gold);
+            stroke(31,269,31,278,gold);
+            stroke(31,278,4,278,gold);
+        } else {
+            c.round(cx+s*34-6,188,13,25,5,aqua);
+            c.round(cx+s*34-4,191,9,19,4,0x203950);
+            stroke(9,189,90,232,aqua);
+            stroke(90,232,90,239,blue);
+            stroke(90,239,30,222,blue);
+            stroke(30,222,9,222,blue);
+            stroke(11,211,83,235,edge,3);
+            stroke(5,267,32,284,gold);
+            stroke(32,284,32,291,gold);
+            stroke(32,291,4,282,gold);
+            for(int y=161;y<259;y+=6) stroke(6,y,6,y+1,rule,1);
+        }
+        stroke(0,nose+2,6,nose+6,aqua);
+        stroke(6,nose+6,10,nose+20,aqua);
+        stroke(10,nose+20,10,222,aqua);
+        stroke(10,222,4,tail-13,blue);
+        stroke(4,tail-13,0,tail,gold);
+        stroke(0,nose+16,6,nose+19,ice);
     }
-    c.center(400,441,"Engine options are model examples. Installed engines may vary.",16,gold);
+    c.line(cx,tail-29,cx,tail,rule,2);
+
+    glass(c,280,112,244,102,14);
+    glass(c,536,112,248,102,14);
+    glass(c,280,224,244,102,14);
+    glass(c,536,224,248,102,14);
+    // Seat, weight and globe symbols.
+    c.disk(306,142,6,aqua);
+    c.line(306,155,311,177,aqua,6); c.line(311,177,326,177,blue,6);
+    c.line(326,177,331,189,blue,5);
+    c.line(297,161,303,186,blue,3); c.line(303,186,319,186,blue,3);
+    c.circle(568,151,7,aqua,3);
+    c.gradient(554,156,29,27,5,aqua,blue);
+    c.center(568,159,"lb",16,bg);
+    c.circle(312,275,18,aqua,2);
+    c.line(294,275,330,275,blue,2);
+    for(int s:{-1,1}) {
+        c.line(297,275+s*9,327,275+s*9,blue,1);
+        c.line(312,257,312+s*8,275,aqua,1);
+        c.line(312,293,312+s*8,275,aqua,1);
+    }
+    auto stat=[&](int x,int y,const char* label,const char* value) {
+        c.text(x,y,label,16,muted);
+        c.text(x,y+28,value,c.width(value,21)>164?17:21,ice);
+    };
+    stat(346,134,"Max seats",m.seats);
+    stat(600,134,"Max takeoff weight",m.weight);
+    stat(346,246,"Range up to",m.range);
+    c.text(552,243,"Length",16,muted);
+    c.text(552,282,"Wingspan",16,muted);
+    const int dimensionSize=prop?17:21;
+    c.text(766-c.width(m.length,dimensionSize),prop?243:239,m.length,dimensionSize,ice);
+    c.text(766-c.width(m.span,dimensionSize),prop?282:278,m.span,dimensionSize,ice);
+    c.box(552,274,216,1,edge);
+
+    glass(c,16,338,252,89,14);
+    glass(c,280,338,504,89,14);
+    c.circle(48,382,18,aqua,2);
+    for(int i=0;i<10;i++) {
+        float a=i*36*rad;
+        c.line(48+int(5*std::cos(a)),382+int(5*std::sin(a)),
+               48+int(14*std::cos(a+.48f)),382+int(14*std::sin(a+.48f)),blue,2);
+    }
+    c.disk(48,382,4,aqua);
+    stat(81,354,"Engines",m.engines);
+    c.text(297,354,"Engine options",16,muted);
+    c.text(297,382,m.engineFamily,18,ice);
+    c.center(400,445,"Engine options are model examples. Installed engines may vary.",16,muted);
 }
 }

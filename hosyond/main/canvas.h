@@ -70,7 +70,9 @@ struct Canvas {
     }
     void round(int x,int y,int w,int h,int r,unsigned c) {gradient(x,y,w,h,r,c,c);}
     static const panel_font::Glyph& glyph(char ch,int size) {
-        auto table=size>=40?panel_font::g40:size>=24?panel_font::g24:panel_font::g16;
+        auto table=size>=40?panel_font::g40:size>=24?panel_font::g24:
+                   size==21?panel_font::g21:size==18?panel_font::g18:
+                   size==17?panel_font::g17:panel_font::g16;
         return table[(ch>=32 && ch<=126)?ch-32:0];
     }
     static int width(const char* s,int size) {

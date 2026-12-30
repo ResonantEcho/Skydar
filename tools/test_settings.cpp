@@ -54,6 +54,8 @@ static void capture(){}
 #endif
 int main(){
     assert(Canvas::width("More Info",16)<=82);
+    assert(Canvas::width("000",21)==39 && Canvas::width("M",17)==10);
+    assert(Canvas::width("100,000 ft",17)<=121);
     static_assert(sky::miles(25)>28.76 && sky::miles(25)<28.77);
     live::Snapshot waiting{};
     waiting.retryAt=100000;
@@ -148,7 +150,7 @@ int main(){
     tapAt(72,30);assert(screen==Home && ui.page==skydar::Radar);
     for(const auto& model:specs::models) {
         assert(specs::find(model.code)==&model);
-        assert(Canvas::width(model.name,16)<198 && Canvas::width(model.engineFamily,24)<730);
+        assert(Canvas::width(model.name,16)<198 && Canvas::width(model.engineFamily,18)<=470);
         assert(std::strstr(model.length," ft") && std::strstr(model.span," ft"));
         assert(std::strstr(model.range," mi") && std::strstr(model.weight," lb"));
         Canvas c{image};

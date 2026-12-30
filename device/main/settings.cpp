@@ -376,15 +376,15 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr);
         if(ui.page==skydar::Radar) {
             if(model) {
-                c.box(699,48,92,50,0x142945);
-                c.round(700,52,90,44,10,aqua);
-                c.center(745,64,"More Info",16,bg);
+
+                glass(c,700,52,90,44,10,aqua,0x174e51,0x153739);
+                c.center(745,64,"More Info",16,aqua);
             }
-            c.round(492,3,172,41,11,0x254263);
+            glass(c,492,5,172,40,10,0x3a678d,0x203953,0x172c45);
             c.center(578,14,"Traffic board  >",16,aqua);
-            c.box(674,8,126,41,0x142945);
-            c.disk(691,28,5,radio.state==net::Online?aqua:muted);
-            c.text(702,19,"Wi-Fi",16,ice);
+            c.box(674,8,114,37,0x19283b);
+            c.disk(683,26,5,radio.state==net::Online?aqua:muted);
+            c.text(693,17,"Wi-Fi",16,ice);
         } else {
             char label[80];
             std::snprintf(label,sizeof label,"%s",feed.city);

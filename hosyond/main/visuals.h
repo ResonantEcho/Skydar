@@ -4,8 +4,14 @@
 
 namespace sky {
 constexpr double miles(double nm) { return nm * (1852.0 / 1609.344); }
-constexpr unsigned bg=0x071325, aqua=0x46f4cf, ice=0xf2f9ff, blue=0x65caff,
-    muted=0xa8bed5, violet=0xb39aff, gold=0xffcd63, coral=0xff7c82;
+constexpr unsigned bg=0x0d1520, aqua=0x29d3b8, ice=0xf2f7ff, blue=0x3b82f6,
+    muted=0xaabdd1, violet=0xb39aff, gold=0xf5a623, coral=0xff7c82;
+inline void glass(Canvas& c,int x,int y,int w,int h,int r,unsigned border=0x35485e,
+                  unsigned top=0x203044,unsigned bottom=0x182330) {
+    // Precompose the tint over slate to avoid a framebuffer read or blur.
+    c.round(x,y,w,h,r,border);
+    c.gradient(x+1,y+1,w-2,h-2,r-1,top,bottom);
+}
 constexpr float rad=0.01745329252f;
 
 inline void plane(Canvas& c,int x,int y,float heading,unsigned ink) {
@@ -27,7 +33,8 @@ inline void brand(Canvas& c,int x,int y) {
     c.circle(x,y,8,0x239899,2);
     c.line(x,y,x+12,y-13,aqua,2);
     c.disk(x,y,3,ice);
-    c.text(x+24,y-13,"SKYDAR",24,ice);
+    c.text(x+24,y-13,"SKY",24,0x64baff);
+    c.text(x+24+Canvas::width("SKY",24),y-13,"DAR",24,aqua);
 }
 
 inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr) {
@@ -35,14 +42,15 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
     c.box(0,0,800,480,bg);
-    c.disk(240,240,216,0x0f273e);
+    glass(c,2,2,476,476,18,0x255064,0x112537,0x0e1b2a);
+    c.disk(240,240,216,0x133346);
     c.circle(240,240,216,0x1f425e,1);
     // Paint each annulus once, keeping PSRAM bandwidth available for LCD scanout.
     for(int y=-210;y<=210;y++) {
         int last=-1;
         for(int r=((std::abs(y)+6)/7)*7;r<=210;r+=7) {
             int edge=int(std::sqrt(float(r*r-y*y)));
-            unsigned ink=Canvas::mix(0x0b3b4a,0x091d33,r,210);
+            unsigned ink=Canvas::mix(0x104151,0x0d2030,r,210);
             c.box(240+last+1,240+y,edge-last,1,ink);
             c.box(240-edge,240+y,edge-last,1,ink);
             last=edge;
@@ -52,18 +60,18 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     for(int i=0;i<=160;i++){
         float a=(angle-40+i*0.25f)*rad;
         c.line(240,240,240+209*std::sin(a),240-209*std::cos(a),
-               Canvas::mix(0x0a253a,0x127971,i,160),2);
+               Canvas::mix(0x102b3b,0x158478,i,160),2);
     }
-    for(int r:{70,140,210}) c.circle(240,240,r,r==210?0x3699a5:0x246072,1);
+    for(int r:{70,140,210}) c.circle(240,240,r,r==210?0x45969e:0x285968,1);
     for(int n=0;n<360;n+=5) {
         float dx=std::sin(n*rad),dy=-std::cos(n*rad);
         if(n%45==0) for(int j=10;j<202;j+=8)
-            c.line(240+j*dx,240+j*dy,240+(j+3)*dx,240+(j+3)*dy,0x307585,1);
+            c.line(240+j*dx,240+j*dy,240+(j+3)*dx,240+(j+3)*dy,0x326372,1);
         int v=n%30?205:199;
         c.line(240+v*dx,240+v*dy,240+210*dx,240+210*dy,n%30?0x368698:0x82dded,2);
     }
-    c.line(240,240,240+208*std::sin(angle*rad),240-208*std::cos(angle*rad),aqua,2);
-    c.disk(240,240,9,0x145768); c.disk(240,240,5,ice);
+    c.line(240,240,240+208*std::sin(angle*rad),240-208*std::cos(angle*rad),0x67ffe2,2);
+    c.disk(240,240,9,0x19887c); c.disk(240,240,5,ice);
     c.center(240,4,"N",16,aqua); c.center(240,457,"S",16,muted);
     c.center(13,231,"W",16,muted); c.center(467,231,"E",16,muted);
     int stale=0;
@@ -73,7 +81,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         const auto& p=f.targets[i];
         bool old=p.ageSec>(f.snapshot?180:30);
         stale+=old;
-        unsigned col=old?coral:(i==selected?gold:(p.altitudeFt>=30000?violet:p.altitudeFt>=10000?blue:aqua));
+        unsigned col=old?coral:(i==selected?gold:(p.altitudeFt>=30000?violet:p.altitudeFt>=10000?0x61b5ff:aqua));
         int x=p.x,y=p.y;
         float dx=std::sin(p.heading*rad),dy=-std::cos(p.heading*rad);
         for(int k=0;k<5;k++) {
@@ -81,9 +89,10 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
             c.disk(x-d*dx,y-d*dy,k<2?2:1,Canvas::mix(col,0x102939,k+1,6));
         }
         if(i==selected) {
-            c.disk(x,y,21,0x463732); c.circle(x,y,21,gold,2);
-            int tx=(x>112 && x<240) || x>=340 ? x-102 : x+25;
-            c.round(tx,y-13,77,26,7,gold); c.center(tx+38,y-9,p.callsign,16,bg);
+            c.circle(x,y,23,0x855c26,3); c.disk(x,y,21,0x42362a); c.circle(x,y,21,gold,2);
+            int w=Canvas::width(p.callsign,16)+14;
+            int tx=x>=240?x-w-26:x+26;
+            c.round(tx,y-13,w,26,7,gold); c.center(tx+w/2,y-9,p.callsign,16,bg);
         }
         plane(c,x,y,p.heading,col);
         if(old) c.line(x-12,y+12,x+12,y-12,coral,2);
@@ -92,38 +101,42 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     if(f.snapshot) {
         if(f.snapshotAge>=0) std::snprintf(t,sizeof t,"%d s ago",f.snapshotAge);
         else std::snprintf(t,sizeof t,"No data");
-        c.round(366,14,100,27,13,0x18354c);
+        glass(c,366,14,100,27,10);
         c.center(416,19,t,16,f.snapshotAge<0 || f.snapshotAge>180?gold:aqua);
-        c.center(240,446,"ADSB.lol / ODbL",16,muted);
     } else {
         c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
     }
     std::snprintf(t,sizeof t,"%d tracks",f.count); c.text(18,444,t,16,ice);
     std::snprintf(t,sizeof t,"%d stale",stale); c.text(399,444,t,16,stale?coral:muted);
 
-    c.gradient(480,0,320,480,0,0x142945,0x0d1b32);
-    c.text(503,20,"AIRCRAFT",16,muted);
-    c.disk(690,29,4,aqua); c.text(702,20,"North up",16,ice);
+    glass(c,483,2,315,476,16,0x384e63,0x19283b,0x111d2c);
+    c.text(503,16,"AIRCRAFT",16,muted);
+    c.text(698,16,"North up",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
-        c.text(500,46,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,ice);
+        c.text(500,48,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,muted);
         c.text(500,65,p.callsign,24,gold);
-        c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
-        const char* labels[]={"Altitude","Distance","Track",f.snapshot?"Ground speed":"Position age"};
-        unsigned ink[]={aqua,blue,violet,p.ageSec>(f.snapshot?180:30)?coral:gold};
+        if(!model) plane(c,748,73,p.heading,gold);
+        const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
+        const char* compass[]={"N","NE","E","SE","S","SW","W","NW"};
         for(int i=0;i<4;i++) {
-            int x=500+i%2*145,y=99+i/2*82;
-            c.round(x,y,136,78,13,0x0b1d34);
-            c.text(x+13,y+11,labels[i],16,muted);
-            if(i==0) std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
-            if(i==1) std::snprintf(t,sizeof t,"%.1f mi",miles(p.distanceNm));
-            if(i==2) std::snprintf(t,sizeof t,"%03d deg",int(p.heading));
-            if(i==3) {
+            int x=498+i%2*146,y=100+i/2*81;
+            glass(c,x,y,139,75,11);
+            c.text(x+11,y+10,labels[i],16,muted);
+            if(i==0) {
+                if(p.altitudeFt>=1000) std::snprintf(t,sizeof t,"%d,%03d ft",p.altitudeFt/1000,p.altitudeFt%1000);
+                else std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
+            } else if(i==1) {
                 if(!f.snapshot) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
                 else if(p.groundSpeedMph<0) std::snprintf(t,sizeof t,"N/A");
                 else std::snprintf(t,sizeof t,"%d mph",p.groundSpeedMph);
+            } else if(i==2) std::snprintf(t,sizeof t,"%.1f mi",miles(p.distanceNm));
+            else {
+                int hdg=int(p.heading)%360;
+                std::snprintf(t,sizeof t,"%03d  %s",hdg,compass[int((hdg+22.5)/45)&7]);
+                c.circle(x+56,y+40,3,ice,2);
             }
-            c.text(x+13,y+36,t,24,ink[i]);
+            c.text(x+11,y+35,t,Canvas::width(t,21)>121?17:21,ice);
         }
         if(f.snapshot) {
             std::snprintf(t,sizeof t,"Position age  %.0f s",p.ageSec);
@@ -134,7 +147,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         c.center(640,198,status?status:"Select an aircraft",24,ice);
         c.center(640,235,status?"Aircraft data updates automatically":"Tap a plane for flight details",16,muted);
     }
-    c.gradient(500,297,281,54,14,0x27539b,0x254286);
+    glass(c,498,297,285,54,12,0x3867a4,0x203e64,0x182e4c);
     forecast_art::sun(c,529,324,10);
     c.text(557,311,"Weather",24,ice);
     std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
@@ -144,10 +157,11 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     for(int i=0;i<3;i++) {
         int x=500+96*i,range=25<<i;
         bool active=range==f.rangeNm;
-        c.round(x,392,88,54,14,active?aqua:0x203754);
+        glass(c,x,392,88,54,11,active?aqua:0x35485e,active?0x195354:0x203044,active?0x143b40:0x182330);
         std::snprintf(t,sizeof t,"%.1f mi",miles(range));
-        c.center(x+44,410,t,16,active?bg:ice);
+        c.center(x+44,410,t,16,active?aqua:ice);
     }
+    if(f.snapshot) c.center(640,451,"ADSB.lol / ODbL",16,muted);
 }
 
 inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr) {
