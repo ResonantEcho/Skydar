@@ -83,9 +83,11 @@ void addRecord(skydar::Frame& f, const cJSON* a, double lat, double lon, double 
     if (!(alt >= -2000 && alt <= 100000 && alt == std::floor(alt) &&
           age >= 0 && age + lag <= 300 && track >= 0 && track <= 360)) return;
     const double gs = number(a, "gs");
-    const int knots = gs >= 0 && gs <= 5000 ? int(std::lround(gs)) : -1;
+    // ADS-B reports knots. Convert before rounding so fractional reports retain precision.
+    constexpr double mphPerKnot = 1852.0 / 1609.344;
+    const int mph = gs >= 0 && gs <= 5000 ? int(std::lround(gs * mphPerKnot)) : -1;
     skydar::add(f, lat, lon, number(a,"lat"), number(a,"lon"), float(track),
-                float(age+lag), *label ? label : id, int(alt), id, knots, cJSON_GetStringValue(field(a,"t")));
+                float(age+lag), *label ? label : id, int(alt), id, mph, cJSON_GetStringValue(field(a,"t")));
 }
 
 // Parse only the envelope and one aircraft at a time. Cap both envelope

@@ -10,7 +10,7 @@ struct Target {
     int altitudeFt;
     float distanceNm;
     char identity[12];
-    int groundSpeedKt = -1; // Negative means unavailable. Zero is a valid report.
+    int groundSpeedMph = -1; // Negative means unavailable. Zero is a valid report.
     char typeCode[5]{};
 };
 
@@ -25,7 +25,7 @@ struct Frame {
 
 inline bool add(Frame& f, double centerLat, double centerLon, double lat,
                 double lon, float heading, float ageSec, const char* callsign,
-                int altitudeFt, const char* identity = nullptr, int groundSpeedKt = -1,
+                int altitudeFt, const char* identity = nullptr, int groundSpeedMph = -1,
                 const char* typeCode = nullptr) {
     if (f.count < 0 || f.count > 32 || !std::isfinite(f.rangeNm) ||
         !(f.rangeNm > 0 && std::abs(centerLat) <= 90 && std::abs(lat) <= 90 &&
@@ -46,7 +46,7 @@ inline bool add(Frame& f, double centerLat, double centerLon, double lat,
 
     const double scale = span > 0 ? 210.0 * nm / f.rangeNm / span : 0;
     Target t{240 + int(std::lround(east * scale)), 240 - int(std::lround(north * scale)),
-             heading == 360 ? 0.f : heading, ageSec, {}, altitudeFt, nm, {}, groundSpeedKt};
+             heading == 360 ? 0.f : heading, ageSec, {}, altitudeFt, nm, {}, groundSpeedMph};
     if (typeCode && *typeCode) {
         size_t len=0;
         while(len<4 && ((typeCode[len]>='A' && typeCode[len]<='Z') ||

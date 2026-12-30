@@ -25,7 +25,7 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         c.text(777-c.width(buf,16),22,buf,16,online && f.snapshotAge<=180?aqua:gold);
     }
     const int columns[]={60,217,328,467,588,694};
-    const char* labels[]={"FLIGHT","TYPE","ALT (FT)","GS (KT)","NM","TRACK"};
+    const char* labels[]={"FLIGHT","TYPE","ALT (FT)","GS (MPH)","NM","TRACK"};
     for(int i=0;i<6;i++) c.text(columns[i],70,labels[i],16,ink);
     int selected=skydar::hdSelected(f,radar.key);
     for(int row=0;row<rows;row++) {
@@ -44,7 +44,7 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         cell(0,a.callsign);
         cell(1,*a.typeCode?a.typeCode:"N/A");
         std::snprintf(buf,sizeof buf,"%d",a.altitudeFt); cell(2,buf);
-        if(a.groundSpeedKt>=0) {std::snprintf(buf,sizeof buf,"%d",a.groundSpeedKt);cell(3,buf);}
+        if(a.groundSpeedMph>=0) {std::snprintf(buf,sizeof buf,"%d",a.groundSpeedMph);cell(3,buf);}
         else cell(3,"N/A");
         std::snprintf(buf,sizeof buf,"%.1f",a.distanceNm); cell(4,buf);
         std::snprintf(buf,sizeof buf,"%03d deg",int(a.heading)); cell(5,buf);

@@ -16,7 +16,7 @@ int main() {
     auto& a = f.targets[0];
     assert(a.heading == 0 && a.ageSec == 4.5 && a.altitudeFt == 10000);
     assert(!std::strcmp(a.callsign,"SK123") && !std::strcmp(a.identity,"abc123"));
-    assert(a.groundSpeedKt==-1);
+    assert(a.groundSpeedMph==-1);
     assert(!*a.typeCode);
     assert(parse(header + row.substr(0,row.size()-1) + R"(,"t":"B738"}]})"));
     assert(!std::strcmp(a.typeCode,"B738"));
@@ -24,9 +24,13 @@ int main() {
     assert(!*a.typeCode);
     auto speed = [&](const char* value, int expected) {
         auto record = row.substr(0,row.size()-1) + R"(,"gs":)" + value + "}";
-        assert(parse(header+record+"]}") && f.count==1 && a.groundSpeedKt==expected);
+        assert(parse(header+record+"]}") && f.count==1 && a.groundSpeedMph==expected);
     };
-    speed("445.7",446);
+    speed("445.7",513);
+    speed("100.49",116);
+    speed("100",115);
+    speed("5000",5754);
+    speed("5001",-1);
     speed("0",0);
     speed("null",-1);
     speed("-1",-1);

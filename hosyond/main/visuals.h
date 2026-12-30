@@ -118,8 +118,8 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
             if(i==2) std::snprintf(t,sizeof t,"%03d deg",int(p.heading));
             if(i==3) {
                 if(!f.snapshot) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
-                else if(p.groundSpeedKt<0) std::snprintf(t,sizeof t,"N/A");
-                else std::snprintf(t,sizeof t,"%d kt",p.groundSpeedKt);
+                else if(p.groundSpeedMph<0) std::snprintf(t,sizeof t,"N/A");
+                else std::snprintf(t,sizeof t,"%d mph",p.groundSpeedMph);
             }
             c.text(x+13,y+36,t,24,ink[i]);
         }
