@@ -26,10 +26,11 @@ class UpgradeTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.boot = bytes(0x9000)
         self.ota = b"\xff" * 8192
-        self.v6, self.rc = example(6), example(7)
+        self.v6, self.rc1, self.rc = example(6), example(7), example(8)
         self.installed = self.v6
         patches = [
             patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
+                           RC1_SIZE=len(self.rc1), RC1_SHA=app.digest(self.rc1),
                            BOOT_SHA=app.digest(self.boot), RC_SHA=app.digest(self.rc),
                            FLASH_SIZE=4096),
             patch.object(app, "esptool"), patch("builtins.input"),
@@ -108,6 +109,31 @@ class UpgradeTest(unittest.TestCase):
         app.upgrade("port", self.root, "rollback")
         self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
         self.chip.hard_reset.assert_called_once()
+
+    def test_rc1_rollback_preserves_v6(self):
+        self.old.write_bytes(self.v6)
+        self.installed = self.rc1
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        rc1_path = self.folder / "skydar-rc1-app.bin"
+        self.assertEqual(rc1_path.read_bytes(), self.rc1)
+        self.assertEqual(self.old.read_bytes(), self.v6)
+        self.zip.unlink()
+        self.installed = self.rc
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.rc1)])
+        rc1_path.write_bytes(self.v6)
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root, "rollback")
+        self.assertEqual(self.esp.write_flash.call_count, 2)
+
+    def test_cancel_does_not_select_rollback(self):
+        self.prompt.return_value = "no"
+        app.upgrade("port", self.root, "install")
+        with self.assertRaises(SystemExit):
+            app.upgrade("port", self.root, "rollback")
+        self.esp.write_flash.assert_not_called()
 
     def test_archive_and_image_checks(self):
         self.zip.unlink()

@@ -1,8 +1,9 @@
-"""Hosyond V6 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+"""Hosyond V6 or RC1 to RC2 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
 import argparse
 import hashlib
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import zipfile
 
 import esptool
@@ -12,7 +13,9 @@ from esptool.bin_image import LoadFirmwareImage
 BOOT_SHA = "23a29c2b7709af3f5d2b0c81b8868f2c66ff6a58fa363f857331fea363065d30"
 V6_SHA = "47b1bce7cad89bb1007dc3fa9bab520fbb15bcc60b5eccb4c40e8c4238bd035c"
 V6_SIZE = 0xc3700
-RC_SHA = "600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac"
+RC1_SIZE = 1004992
+RC1_SHA = "600ecc46fcc938bbc49a3117d3b2e33bb858853cbc7ef56e7a131465cc13e5ac"
+RC_SHA = "25643044b66cb89ac5565b3da91c412606b35ea1952e51f40fb5b81ca20c33ac"
 FLASH_SIZE = 16 * 1024 * 1024
 APP, LIMIT = 0x10000, 0x400000
 NAME = "skydar_device.bin"
@@ -86,18 +89,44 @@ def check_layout(esp):
             "OTA selection is in use. Refusing factory-slot update.")
 
 
-def read_v6(esp, path):
-    print("Checking installed V6 app. Allow about 90 seconds.", flush=True)
+def previous_apps():
+    return {"v6": (V6_SIZE, V6_SHA), "rc1": (RC1_SIZE, RC1_SHA)}
+
+
+def save_previous(esp, folder):
+    print("Checking installed V6 or RC1 app. Allow about 2 minutes.", flush=True)
     size = 256 * 1024
-    data = b"".join(esp.read_flash(APP + i, min(size, V6_SIZE - i))
-                    for i in range(0, V6_SIZE, size))
-    validate(data, V6_SHA)
+    length = max(V6_SIZE, RC1_SIZE)
+    data = b"".join(esp.read_flash(APP + i, min(size, length - i))
+                    for i in range(0, length, size))
+    for version, (length, expected) in previous_apps().items():
+        if digest(data[:length]) == expected:
+            data = validate(data[:length], expected)
+            break
+    else:
+        raise SystemExit("Installed app does not match V6 or RC1.")
+    path = folder / f"skydar-{version}-app.bin"
     if not path.exists():
         with path.open("xb") as f:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-    require(path.read_bytes() == data, "Different or incomplete V6 rollback file. Stopping.")
+    require(path.read_bytes() == data, f"Different or incomplete rollback file at {path}.")
+    return version
+
+
+def record_previous(marker, version):
+    # Commit the rollback choice before erasing any sectors, even after an earlier update.
+    with NamedTemporaryFile(dir=marker.parent, delete=False) as f:
+        f.write(version.encode("ascii"))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, marker)
+    directory = os.open(marker.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def upgrade(port, root, mode="check"):
@@ -107,26 +136,33 @@ def upgrade(port, root, mode="check"):
         writing = False
         try:
             folder = backup_folder(chip, root)
-            old = folder / "skydar-v6-app.bin"
+            marker = folder / "skydar-rc2-previous.txt"
             esp = esptool.run_stub(chip)
             esptool.attach_flash(esp)
             check_layout(esp)
             if mode == "rollback":
                 # Permit recovery even when a previous app write was interrupted.
-                require(old.is_file() and old.stat().st_size == V6_SIZE, "No V6 rollback file.")
-                data = validate(old.read_bytes(), V6_SHA)
+                require(marker.is_file(), "Missing RC2 rollback record.")
+                version = marker.read_text(encoding="ascii")
+                require(version in previous_apps(), "Invalid RC2 rollback record.")
+                length, expected = previous_apps()[version]
+                old = folder / f"skydar-{version}-app.bin"
+                require(old.is_file() and old.stat().st_size == length, "Missing or incomplete rollback app.")
+                data = validate(old.read_bytes(), expected)
             else:
-                read_v6(esp, old)
-                print("Verified release image, factory backup, V6 layout and rollback file.")
+                version = save_previous(esp, folder)
+                print(f"Verified RC2, factory backup, V6 layout and {version.upper()} rollback file.")
             if mode == "check":
                 print("Check complete. No flash writes.")
                 return
             print("This overwrites the factory app only. Settings partitions stay in place.")
-            print("Keep USB powered until verification completes. Rollback restores V6 code only.")
+            print(f"Keep USB powered until verified. Rollback restores {version.upper()} code only.")
             word = mode.upper()
             if input(f"Type {word} to continue: ") != word:
                 print("Cancelled.")
                 return
+            if mode == "install":
+                record_previous(marker, version)
             writing = True
             esptool.write_flash(esp, [(APP, data)], compress=True)
             esptool.verify_flash(esp, [(APP, data)])

@@ -2,6 +2,14 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## December 29, 2026 • Hosyond RC.2
+
+[Upgrade and test notes](docs/RC.md). RC2 starts at 25 NM, previews warm Night mode and backlight changes, and shows startup credits for 5.2 seconds. Confirm the physical backlight response at all levels and verify restart, cancellation, sleep and wake before redesigning the interface.
+
+Aircraft symbol proposal for the interface comparison. Preserve altitude colors by default. Offer a category color setting and use icon shape for rotorcraft and size tiers for light, medium and heavy aircraft. Keep the same tap area. Show a MIL badge only when the provider database flag is set (dbFlags bit 0). No guesses from callsign, speed or aircraft type. Retain a generic icon for unknowns. The [SFO sample](https://github.com/ResonantEcho/Skydar/actions/runs/52659335481) returned 99 records before filtering, 98 with nonzero category, 95 with type, one dbFlags field and zero military flags. Add fixtures with combined flags and unknowns before implementing. RC2 retains altitude colors.
+
+Next, compare three 800 × 480 layouts using the same traffic and weather data. Explore a full-width map with a collapsible flight panel, a high-contrast instrument layout and an ambient weather and traffic dashboard. Compare legibility at desk distance, touch accuracy, refresh timing and memory use on the S3. Preserve the current layout until a replacement is selected.
+
 ## December 29, 2026 • Hosyond RC.1
 
 [Live app, upgrade and acceptance checklist](docs/RC.md). The V6 owner reported working Wi-Fi and controls. This candidate brings the splash, device feed worker, location, radar, weather, forecast and AQI together. Next gate is physical verification on that unit, including settings persistence and extended uptime. Prior milestones below are historical.
