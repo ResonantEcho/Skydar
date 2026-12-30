@@ -53,6 +53,26 @@ static void capture(){
 static void capture(){}
 #endif
 int main(){
+    // Day and night effects animate inside the landscape only.
+    static uint16_t before[800*480];
+    Canvas testCanvas{image};
+    skydar::Station testWeather{};
+    testWeather.page=skydar::Weather;
+    for(int code:{0,1,2,3,45,48,51,57,61,65,67,71,75,77,80,82,85,86,95,96,99}) {
+        for(bool night:{false,true}) {
+            testWeather.data.code=code;
+            testWeather.data.nightSky=night;
+            sky::draw(testCanvas,testWeather,0,false,false,nullptr,0);
+            std::memcpy(before,image,sizeof image);
+            sky::draw(testCanvas,testWeather,0,false,false,nullptr,1050);
+            int changed=0;
+            for(int i=0;i<800*480;i++) if(before[i]!=image[i]) {
+                assert(i%800>=20 && i%800<388 && i/800>=80 && i/800<299);
+                ++changed;
+            }
+            assert(changed>0);
+        }
+    }
     auto& f=net::fake;
     f.count=4;
     f.aps[0]={"Home Wi-Fi",-42,true};

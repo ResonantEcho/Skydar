@@ -368,7 +368,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(ui.page==skydar::Radar) {
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status);
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms);
         if(ui.page==skydar::Radar) {
             if(specs::selected(ui.radar)) {
                 c.box(699,48,92,50,0x142945);

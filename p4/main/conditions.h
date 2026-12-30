@@ -8,6 +8,7 @@ struct Conditions {
     int aqi;
     double pm,ozone;
     int64_t weatherTime,airTime;
+    bool nightSky=false;
 };
 constexpr Conditions sample{
     62,61,53,8,1019,0,
@@ -28,3 +29,4 @@ inline const char* condition(int code) {
 }
 inline int category(int a) { return a<=50?0:a<=100?1:a<=150?2:a<=200?3:a<=300?4:5; }
 }
+

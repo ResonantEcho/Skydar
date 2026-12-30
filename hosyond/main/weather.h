@@ -44,15 +44,107 @@ inline void symbol(Canvas& c,int x,int y,int i,unsigned col) {
         for(int j=-1;j<=1;j++) c.line(x+7*j,y+8,x+7*j-2,y+13,col,2);
     }
 }
+// Stateless motion on the existing RGB565 canvas. All scene coordinates
+// stay inside the landscape, clear of the temperature and condition text.
+struct Scene {
+    int code;
+    bool night;
+    unsigned ms;
+    bool fog() const { return code==45 || code==48; }
+    bool snow() const { return (code>=71 && code<=77) || code==85 || code==86; }
+    bool storm() const { return code==95 || code==96 || code==99; }
+    bool drizzle() const { return code>=51 && code<=57; }
+    bool rain() const { return drizzle() || (code>=61 && code<=67) || (code>=80 && code<=82) || storm(); }
+    int wave(unsigned period,int amplitude,int offset=0) const {
+        return int(amplitude*std::sin(6.2831853f*((ms+offset)%period)/period));
+    }
+    void sky(Canvas& c) const {
+        bool grey=code>=3;
+        unsigned top=night?0x08142e:storm()?0x282452:grey?0x284466:0x173f99;
+        unsigned bottom=night?0x3b5383:storm()?0x746194:grey?0x80acc6:0x6acbff;
+        c.gradient(20,80,368,314,22,top,bottom);
+        if(code>=0 && code<=2) {
+            if(night) {
+                for(int i=0;i<17;i++)
+                    c.disk(193+i*71%180,94+i*37%85,1,
+                           Canvas::mix(0x627cb5,0xffffff,10+wave(4300,10,i*720),20));
+                c.disk(299,148,32,0xfff4ce);
+                c.disk(312,137,29,0x17294d);
+            } else {
+                int r=30+wave(5500,2);
+                for(int i=0;i<12;i++){
+                    float a=i*0.5235988f+(ms%6000)*0.5235988f/6000;
+                    int x=int(38*std::cos(a)),y=int(38*std::sin(a));
+                    c.line(299+x,148+y,299+x*4/3,148+y*4/3,0xffe288,4);
+                }
+                c.disk(299,148,r,0xffac40);
+                c.disk(299,145,r-3,0xffdb57);
+                c.disk(299,140,r-11,0xffea91);
+            }
+        }
+        if(code==0 || code>99) return;
+        int dx=wave(14000,16);
+        if(code>1) cloud(c,328-dx,140,night?0x455980:0xb3c9df);
+        if(code==1) {cloud(c,275+dx,178,night?0x8496bc:0xfffafa);return;}
+        unsigned light=storm()?0x8996bf:night?0x818fb2:0xe3f2ff;
+        unsigned dark=storm()?0x525c8c:night?0x536894:0xb1cde5;
+        int x=282+dx,y=code==2?178:158;
+        c.disk(x-35,y,18,dark);
+        c.disk(x+32,y-3,21,dark);
+        c.disk(x-6,y-17,30,dark);
+        c.round(x-36,y-9,70,28,11,dark);
+        c.disk(x-32,y-5,17,light);
+        c.disk(x+24,y-8,20,light);
+        c.disk(x-7,y-20,27,light);
+        c.round(x-32,y-12,61,24,10,light);
+    }
+    void foreground(Canvas& c) const {
+        if(fog()) {
+            for(int i=0;i<8;i++) {
+                int x=235+wave(8100+i*430,32,i*1400), y=184+14*i;
+                int w=81+(i*29)%38;
+                if(i>=4){x=105+wave(10300,55,i*2700);w+=100;}
+                c.round(x,y,w,6,3,night?0x92a7c6:0xd1e4ef);
+            }
+        }
+        if(snow() || rain()) {
+            bool heavy=code==65 || code==75 || code==82 || code==86 || storm();
+            int count=heavy?38:drizzle()?13:24;
+            for(int i=0;i<count;i++) {
+                unsigned period=(snow()?4200:drizzle()?2300:1200)+(i%5)*143;
+                int y=178+int(((ms+317u*i)%period)*109/period);
+                int x=233+(i*67)%130;
+                unsigned tint=i%3?0xc6efff:0x7bbde7;
+                if(snow()) {
+                    x+=wave(3200,8,i*381);
+                    c.disk(x,y,i%3?2:3,0xf1fcff);
+                    if(i%4==0) {c.box(x-4,y,9,1,0xffffff);c.box(x,y-4,1,9,0xffffff);}
+                } else if((code==96 || code==99) && i%3==0) c.disk(x,y,3,0xe8f2ff);
+                else {
+                    x-=(y-178)/6;
+                    c.line(x,y,x-2,y+(drizzle()?4:heavy?11:8),tint,drizzle()?1:2);
+                }
+            }
+        }
+        // A single localized bolt every seven seconds. Never flash the panel.
+        unsigned phase=ms%7000;
+        if(storm() && phase<850) {
+            int x=282+wave(14000,16);
+            unsigned bolt=Canvas::mix(0xffec85,0x9590af,phase,850);
+            c.line(x+6,174,x-13,203,bolt,6);
+            c.line(x-13,203,x+8,201,bolt,5);
+            c.line(x+8,201,x-10,235,bolt,4);
+        }
+    }
+};
 }
 
-inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wind=false) {
+inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wind=false,unsigned ms=0) {
     using namespace forecast_art;
     const auto& a=s.data;
     char t[52];
-    c.gradient(20,80,368,314,22,0x20429a,0x63c9fb);
-    if(a.code<=2) sun(c,297,153,36);
-    if(a.code!=0) cloud(c,286,177,0xf0f8ff);
+    Scene scene{a.code,a.nightSky,ms};
+    scene.sky(c);
     // Three ridgelines, clipped above the footer of the illustrated panel.
     static constexpr int peaks[][12]={
         {274,256,269,244,252,238,215,238,222,250,224,202},
@@ -63,6 +155,7 @@ inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wi
         int k=j/34,top=peaks[i][k]+(peaks[i][k+1]-peaks[i][k])*(j%34)/34;
         c.box(20+j,top,1,320-top,mountains[i]);
     }
+    scene.foreground(c);
     c.gradient(20,299,368,95,22,0x162e70,0x101f49);
     c.text(46,105,"CURRENT",16,0xc1eaff);
     std::snprintf(t,sizeof t,"%d %c",a.temp,metric?'C':'F');
@@ -118,3 +211,4 @@ inline void week(Canvas& c,const skydar::Station& s,bool metric=false) {
     std::snprintf(t,sizeof t,"%s     High %d %c     Low %d %c     Rain %d%%",d.name,d.high,metric?'C':'F',d.low,metric?'C':'F',d.rain);
     c.center(400,353,t,24,0xdbefff);
 }
+

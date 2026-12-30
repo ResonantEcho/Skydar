@@ -60,6 +60,7 @@ bool parse(const char* payload,bool air,int64_t now,Conditions& out) {
         tmp.pressure=reading("pressure_msl",800,1100);
         tmp.wind=reading("wind_speed_10m",0,400);
         tmp.code=reading("weather_code",0,99);
+        tmp.nightSky=cJSON_GetNumberValue(field(current,"is_day"))==0;
         // Open-Meteo uses the returned UTC offset for all seven local midnights.
         const auto offset=int64_t(number(field(root,"utc_offset_seconds"),-43200,50400));
         const int64_t today=(now+offset)/86400;
@@ -107,7 +108,7 @@ bool weather(double lat,double lon,Conditions& out) {
             "&timeformat=unixtime&current=us_aqi,pm2_5,ozone" :
             "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f"
             "&timezone=auto&timeformat=unixtime&temperature_unit=fahrenheit&wind_speed_unit=mph"
-            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,pressure_msl,weather_code"
+            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,pressure_msl,weather_code,is_day"
             "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7",
             lat,lon);
         payload[0]=0;

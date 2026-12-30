@@ -10,7 +10,7 @@ std::string makeForecast(int64_t now,int offset) {
     std::string data=R"({"utc_offset_seconds":)"+std::to_string(offset)+
         R"(,"current":{"time":)"+std::to_string(now)+
         R"(,"temperature_2m":63.7,"apparent_temperature":59.1,"relative_humidity_2m":62,)"
-        R"("wind_speed_10m":8.9,"pressure_msl":1020,"weather_code":3},"daily":{"time":[)";
+        R"("wind_speed_10m":8.9,"pressure_msl":1020,"weather_code":3,"is_day":0},"daily":{"time":[)";
     for(int i=0;i<7;i++) {
         if(i) data+=",";
         data+=std::to_string(((now+offset)/86400+i)*86400-offset);
@@ -45,6 +45,7 @@ int main() {
     for(int offset : {-43200,-28800,0,19800,50400}) {
         auto body=makeForecast(now,offset);
         assert(live::parse(body.c_str(),false,now,out));
+        assert(out.nightSky);
         assert(!std::strcmp(out.days[0].name,offset<0?"Tue":"Wed"));
         assert(!std::strcmp(out.days[6].name,offset<0?"Mon":"Tue"));
         assert(out.temp==64 && out.wind==9 && out.days[2].rain==81 && out.days[6].high==91);

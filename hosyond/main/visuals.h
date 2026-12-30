@@ -148,7 +148,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     }
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr) {
+inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0) {
     if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);
@@ -160,7 +160,7 @@ inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,
         c.center(699,29,"SIMULATED DATA",16,gold);
     }
     if(status) c.center(400,212,status,24,gold);
-    else if(s.page==skydar::Weather) weather(c,s,metric,wind);
+    else if(s.page==skydar::Weather) weather(c,s,metric,wind,ms);
     else if(s.page==skydar::Week) week(c,s,metric);
     else if(s.page==skydar::Air) air(c,s);
     for(int i=0;i<4;i++) {
