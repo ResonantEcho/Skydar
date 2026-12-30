@@ -24,7 +24,7 @@ Both views share the current 28.8, 57.5 or 115.1 mi range and the same nearest 3
 
 ## Aircraft specifications
 
-Tap the selected aircraft’s Specs button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. The model name appears above the callsign when matched. Other aircraft show the reported type code or a fallback. Engine options describe the family, not an individual aircraft. Use Radar or swipe to leave the reference page.
+Tap the selected aircraft’s More Info button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. The model name appears above the callsign when matched. Other aircraft show the reported type code or a fallback. Engine options describe the family, not an individual aircraft. Use Radar or swipe to leave the reference page.
 
 ## Display changes
 

@@ -53,6 +53,7 @@ static void capture(){
 static void capture(){}
 #endif
 int main(){
+    assert(Canvas::width("More Info",16)<=82);
     static_assert(sky::miles(25)>28.76 && sky::miles(25)<28.77);
     live::Snapshot waiting{};
     waiting.retryAt=100000;

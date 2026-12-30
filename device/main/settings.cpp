@@ -378,7 +378,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             if(model) {
                 c.box(699,48,92,50,0x142945);
                 c.round(700,52,90,44,10,aqua);
-                c.center(745,64,"Specs",16,bg);
+                c.center(745,64,"More Info",16,bg);
             }
             c.round(492,3,172,41,11,0x254263);
             c.center(578,14,"Traffic board  >",16,aqua);
