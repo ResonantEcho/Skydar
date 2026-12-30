@@ -12,7 +12,7 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.6";
+    return "1.0.0-rc.7";
 #endif
 }
 inline void draw(Canvas& c,unsigned ms) {

@@ -98,71 +98,21 @@ struct Scene {
         c.disk(x-7,y-20,27,light);
         c.round(x-32,y-12,61,24,10,light);
     }
-    void foreground(Canvas& c) const {
-        if(fog()) {
-            for(int i=0;i<8;i++) {
-                int x=235+wave(8100+i*430,32,i*1400), y=184+14*i;
-                int w=81+(i*29)%38;
-                if(i>=4){x=105+wave(10300,55,i*2700);w+=100;}
-                c.round(x,y,w,6,3,night?0x92a7c6:0xd1e4ef);
-            }
-        }
-        if(snow() || rain()) {
-            bool heavy=code==65 || code==75 || code==82 || code==86 || storm();
-            int count=heavy?38:drizzle()?13:24;
-            for(int i=0;i<count;i++) {
-                unsigned period=(snow()?4200:drizzle()?2300:1200)+(i%5)*143;
-                int y=178+int(((ms+317u*i)%period)*109/period);
-                int x=233+(i*67)%130;
-                unsigned tint=i%3?0xc6efff:0x7bbde7;
-                if(snow()) {
-                    x+=wave(3200,8,i*381);
-                    c.disk(x,y,i%3?2:3,0xf1fcff);
-                    if(i%4==0) {c.box(x-4,y,9,1,0xffffff);c.box(x,y-4,1,9,0xffffff);}
-                } else if((code==96 || code==99) && i%3==0) c.disk(x,y,3,0xe8f2ff);
-                else {
-                    x-=(y-178)/6;
-                    c.line(x,y,x-2,y+(drizzle()?4:heavy?11:8),tint,drizzle()?1:2);
-                }
-            }
-        }
-        // A single localized bolt every seven seconds. Never flash the panel.
-        unsigned phase=ms%7000;
-        if(storm() && phase<850) {
-            int x=282+wave(14000,16);
-            unsigned bolt=Canvas::mix(0xffec85,0x9590af,phase,850);
-            c.line(x+6,174,x-13,203,bolt,6);
-            c.line(x-13,203,x+8,201,bolt,5);
-            c.line(x+8,201,x-10,235,bolt,4);
-        }
-    }
 };
 }
 
+#include "calm.h"
 inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wind=false,unsigned ms=0) {
     using namespace forecast_art;
     const auto& a=s.data;
     char t[52];
-    Scene scene{a.code,a.nightSky,ms};
-    scene.sky(c);
-    // Three ridgelines, clipped above the footer of the illustrated panel.
-    static constexpr int peaks[][12]={
-        {274,256,269,244,252,238,215,238,222,250,224,202},
-        {260,273,256,270,279,260,269,247,258,237,251,236},
-        {280,275,287,296,297,302,294,291,277,280,265,257}};
-    constexpr unsigned mountains[]={0x4873ca,0x3054aa,0x162e70};
-    for(int i=0;i<3;i++) for(int j=0;j<368;j++){
-        int k=j/34,top=peaks[i][k]+(peaks[i][k+1]-peaks[i][k])*(j%34)/34;
-        c.box(20+j,top,1,320-top,mountains[i]);
-    }
-    scene.foreground(c);
-    c.gradient(20,299,368,95,22,0x162e70,0x101f49);
-    c.text(46,105,"CURRENT",16,0xc1eaff);
+    art::paint(c,a,ms);
+    c.text(41,112,"CURRENT",16,0xc1eaff);
     std::snprintf(t,sizeof t,"%d %c",a.temp,metric?'C':'F');
-    c.text(44,132,t,40,0xffffff);
-    c.text(45,183,skydar::condition(a.code),24,0xffffff);
+    c.text(39,147,t,40,0xffffff);
+    c.text(40,204,skydar::condition(a.code),24,0xffffff);
     std::snprintf(t,sizeof t,"Feels like %d %c",a.feels,metric?'C':'F');
-    c.text(46,217,t,16,0xffffff);
+    c.text(41,248,t,16,0xffffff);
     c.box(204,330,1,42,0x45649b);
     for(int i=0;i<2;i++){
         c.center(110+i*186,322,i?"LOW":"HIGH",16,i?0x7bdeff:0xffd781);

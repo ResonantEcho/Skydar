@@ -67,10 +67,10 @@ int main(){
             sky::draw(testCanvas,testWeather,0,false,false,nullptr,1050);
             int changed=0;
             for(int i=0;i<800*480;i++) if(before[i]!=image[i]) {
-                assert(i%800>=20 && i%800<388 && i/800>=80 && i/800<299);
+                assert(i%800>=20 && i%800<388 && i/800>=80 && i/800<303);
                 ++changed;
             }
-            assert(changed>0);
+            assert((changed>0)==(code>=51));
         }
     }
     auto& f=net::fake;
