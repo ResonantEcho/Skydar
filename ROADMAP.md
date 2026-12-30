@@ -2,6 +2,12 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.9
+
+[RC9 installation and verification](docs/RC.md) · [Display and font pipeline](docs/GLASS.md)
+
+The S3 firmware now includes glass-style controls and illustrations, weather validation, GT911 recovery, a server-directed aircraft retry countdown and verified RC8 rollback support. Use only the privately packaged RC9 for the pinned installer. Verify actual device operation, touch recovery after sustained use, fresh feeds, nighttime readability, display stability during TLS and a 24-hour soak before production. No P4 validation is implied.
+
 ## Hosyond RC.8
 
 [Upgrade and verification](docs/RC.md). The live S3 display now uses US units, type-based model names, engine examples, consistent track digits and an About screen. Retry countdowns use the saved budget deadline. Keep SD optional. No SD data is required to run RC8. Test the About return gesture, saved range, retry after restart, offline behavior and on-device typography before release.
@@ -82,3 +88,4 @@ The four pages share one renderer with desktop previews. Simulated traffic and r
 ## Startup branding
 
 The Hosyond device branch displays an animated 2.2-second radar splash with "Developed by Joshua Franklin" while network startup proceeds. The device reads the ESP-IDF app version from metadata populated via device/version.txt. Current development version 0.6.1-dev. Bump it for release. Validate on the next settings-preserving upgrade. Do not use the original merged installer to upgrade an existing unit.
+

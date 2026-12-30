@@ -12,7 +12,10 @@ import upgrade_device as app
 def example(version):
     desc = bytearray(256)
     desc[:4] = bytes.fromhex("3254cdab")
-    desc[16] = version
+    if isinstance(version, bytes):
+        desc[16:16 + len(version)] = version
+    else:
+        desc[16] = version
     desc[48:61] = b"skydar_device"
     image = ESP32S3FirmwareImage()
     image.segments = [ImageSegment(0x3c000020, bytes(desc))]
@@ -26,16 +29,18 @@ class UpgradeTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.boot = bytes(0x9000)
         self.ota = b"\xff" * 8192
-        self.v6, self.rc1, self.rc = example(6), example(7), example(8)
+        self.v6, self.rc1, self.rc = example(6), example(7), example(b"1.0.0-rc.9")
         self.rc2 = example(9)
         self.rc3 = example(10)
         self.rc4 = example(11)
         self.rc5 = example(12)
         self.rc6 = example(13)
         self.rc7 = example(14)
+        self.rc8 = example(b"1.0.0-rc.8")
         self.installed = self.v6
         patches = [
             patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
+                           RC8_SIZE=len(self.rc8), RC8_SHA=app.digest(self.rc8),
                            RC7_SIZE=len(self.rc7), RC7_SHA=app.digest(self.rc7),
                            RC6_SIZE=len(self.rc6), RC6_SHA=app.digest(self.rc6),
                            RC5_SIZE=len(self.rc5), RC5_SHA=app.digest(self.rc5),
@@ -64,7 +69,7 @@ class UpgradeTest(unittest.TestCase):
         data = b"\xe9" + bytes(4095)
         (self.folder / "factory.bin").write_bytes(data)
         (self.folder / "factory.bin.sha256").write_text(app.digest(data) + "  factory.bin")
-        self.zip = self.root / "Downloads" / "skydar-hosyond-rc8.zip"
+        self.zip = self.root / "Downloads" / "skydar-hosyond-rc9.zip"
         self.zip.parent.mkdir()
         with zipfile.ZipFile(self.zip, "w") as z:
             z.writestr(app.NAME, self.rc)
@@ -122,6 +127,21 @@ class UpgradeTest(unittest.TestCase):
         self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
         self.chip.hard_reset.assert_called_once()
 
+    def test_rc8_rollback_preserves_earlier_record(self):
+        previous_marker = self.folder / "skydar-rc8-previous.txt"
+        previous_marker.write_text("rc7")
+        self.installed = self.rc8
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        self.assertEqual((self.folder / "skydar-rc8-app.bin").read_bytes(), self.rc8)
+        self.assertEqual((self.folder / "skydar-rc9-previous.txt").read_text(), "rc8")
+        self.assertEqual(previous_marker.read_text(), "rc7")
+        self.zip.unlink()
+        self.installed = self.rc
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.rc8)])
+
     def test_rc7_rollback_preserves_earlier_record(self):
         previous_marker = self.folder / "skydar-rc7-previous.txt"
         previous_marker.write_text("rc6")
@@ -129,7 +149,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc7-app.bin").read_bytes(), self.rc7)
-        self.assertEqual((self.folder / "skydar-rc8-previous.txt").read_text(), "rc7")
+        self.assertEqual((self.folder / "skydar-rc9-previous.txt").read_text(), "rc7")
         self.assertEqual(previous_marker.read_text(), "rc6")
         self.zip.unlink()
         self.installed = self.rc
@@ -144,7 +164,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc6-app.bin").read_bytes(), self.rc6)
-        self.assertEqual((self.folder / "skydar-rc8-previous.txt").read_text(), "rc6")
+        self.assertEqual((self.folder / "skydar-rc9-previous.txt").read_text(), "rc6")
         self.assertEqual(previous_marker.read_text(), "rc5")
         self.zip.unlink()
         self.installed = self.rc
@@ -220,6 +240,21 @@ class UpgradeTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             app.upgrade("port", self.root, "rollback")
         self.esp.write_flash.assert_not_called()
+
+    def test_wrong_version_prevents_connection_even_when_pinned(self):
+        with zipfile.ZipFile(self.zip, "w") as archive:
+            archive.writestr(app.NAME, self.rc8)
+        with patch.object(app, "RC_SHA", app.digest(self.rc8)), self.assertRaises(SystemExit):
+            app.upgrade("port", self.root, "install")
+        self.esp.detect_chip.assert_not_called()
+
+    def test_invalid_segment_checksum_rejected(self):
+        import hashlib
+        data = bytearray(self.rc)
+        data[-33] ^= 1
+        data[-32:] = hashlib.sha256(data[:-32]).digest()
+        with self.assertRaises(SystemExit):
+            app.validate(bytes(data), app.digest(data))
 
     def test_archive_and_image_checks(self):
         self.zip.unlink()
