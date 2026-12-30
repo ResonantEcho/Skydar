@@ -69,5 +69,14 @@ int main() {
         std::printf("Metadata rows=%d category=%d type=%d dbFlags=%d military=%d\n",
                     cJSON_GetArraySize(rows),category,type,flags,military);
     }
+    // One-off personal compatibility sample. No raw aircraft records are logged.
+    skydar::Frame sample{};
+    int code=live::get("https://opendata.adsb.fi/api/v3/lat/37.62/lon/-122.38/dist/101",data.get(),live::bodyCap);
+    bool ok=code==200 && live::decode(data.get(),lat,lon,std::time(nullptr),sample);
+    std::printf("https://adsb.fi/ v3 HTTP %d parser=%d count=%d\n",code,int(ok),sample.count);
+    if(code==200 && !ok) {
+        live::Json result(cJSON_Parse(data.get()),cJSON_Delete);
+        if(result) std::printf("Envelope ac=%d now=%.0f total=%.0f\n",cJSON_GetArraySize(live::field(result.get(),"ac")),live::number(result.get(),"now"),live::number(result.get(),"total"));
+    }
     return !(traffic && geo && complete && wx.weatherTime && wx.airTime);
 }
