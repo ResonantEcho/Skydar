@@ -30,9 +30,11 @@ class UpgradeTest(unittest.TestCase):
         self.rc2 = example(9)
         self.rc3 = example(10)
         self.rc4 = example(11)
+        self.rc5 = example(12)
         self.installed = self.v6
         patches = [
             patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
+                           RC5_SIZE=len(self.rc5), RC5_SHA=app.digest(self.rc5),
                            RC4_SIZE=len(self.rc4), RC4_SHA=app.digest(self.rc4),
                            RC3_SIZE=len(self.rc3), RC3_SHA=app.digest(self.rc3),
                            RC2_SIZE=len(self.rc2), RC2_SHA=app.digest(self.rc2),
@@ -115,6 +117,17 @@ class UpgradeTest(unittest.TestCase):
         app.upgrade("port", self.root, "rollback")
         self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
         self.chip.hard_reset.assert_called_once()
+
+    def test_rc5_rollback(self):
+        self.installed = self.rc5
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        self.assertEqual((self.folder / "skydar-rc5-app.bin").read_bytes(), self.rc5)
+        self.zip.unlink()
+        self.installed = self.rc
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.rc5)])
 
     def test_rc4_rollback(self):
         self.installed = self.rc4

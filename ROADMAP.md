@@ -2,6 +2,14 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.6
+
+[Weather animation and timing](docs/RC.md). Weather scene rendering uses the current code and daylight at the saved location. Host regression tests compare day and night frames for 21 codes, checking that motion stays in the illustration. Hardware timing, refresh stability and sleep still need a device check.
+
+### Faster refresh options
+
+The current 180-second interval fits the [anonymous allowance](https://www.adsb.lol/docs/open-data/api). A potential on-demand mode could use 10-second requests for one minute, at most twice per day with a persistent cap, leaving a small buffer above 480 regular requests. Keep the normal spacing on failures. For continuous high-frequency updates, prefer a LAN receiver. A free ad hoc key permits a roughly 90-second sustained interval. No change to RC6 request timing.
+
 ## Hosyond RC.5
 
 [Upgrade notes](docs/RC.md). Ground speed is displayed in mph on both Radar and Traffic Board. The parser converts knots once before rounding. Verify matching speed between views on hardware. Range remains in nautical miles and published airspeeds retain their reference units.
