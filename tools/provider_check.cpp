@@ -44,5 +44,25 @@ int main() {
     bool traffic=live::get("https://api.adsb.lol/v2/point/37.62/-122.38/101",data.get(),live::bodyCap)==200 &&
                  live::decode(data.get(),lat,lon,std::time(nullptr),f);
     std::printf("Aircraft %s (%d tracks)\n",traffic?"OK":"failed",f.count);
+    // Measure optional metadata on the same response, without logging identifiers.
+    if(traffic) {
+        live::Json result(cJSON_Parse(data.get()),cJSON_Delete);
+        auto rows=live::field(result.get(),"ac");
+        int category=0,type=0,flags=0,military=0;
+        const cJSON* row=nullptr;
+        cJSON_ArrayForEach(row,rows) {
+            const char* code=cJSON_GetStringValue(live::field(row,"category"));
+            const char* model=cJSON_GetStringValue(live::field(row,"t"));
+            auto bits=live::field(row,"dbFlags");
+            if(code && std::strlen(code)==2 && code[1]>='1' && code[1]<='7') ++category;
+            if(model && *model) ++type;
+            if(cJSON_IsNumber(bits)) {
+                ++flags;
+                if(bits->valueint & 1) ++military;
+            }
+        }
+        std::printf("Metadata rows=%d category=%d type=%d dbFlags=%d military=%d\n",
+                    cJSON_GetArraySize(rows),category,type,flags,military);
+    }
     return !(traffic && geo && wx.weatherTime && wx.airTime);
 }
