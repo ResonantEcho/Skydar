@@ -2,13 +2,23 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
-## Current direction
+## December 30, 2026 · Current scope
+
+The Hosyond 5-inch S3 is the active RC10 test platform. The December 24 hardware record names the Elecrow CrowPanel Advance 5-inch P4, while the subsequent memory comparison used the Waveshare 4.3-inch P4. Preserve both P4 build targets. Confirm the exact module and revision before any board-specific port, purchase or flash. Neither P4 demo is the S3 release.
+
+Use free hosted APIs. No local receiver, mandatory subscriptions or home server. See [provider decisions](PROVIDERS.md). Ship the default feed independently of any personal-only integrations. Do not put the personal feed, artwork or noncommercial service assumptions into a commercial release without clearance.
+
+Keep Radar as the default screen. Retain Traffic Board, Aircraft Spotlight, Weather, seven-day forecast and Air Quality. Next, add sortable traffic and live statistics for the current snapshot, with explicit sample size and range. Do not describe the nearest 32 positions as all aircraft. Optional screen rotation should pause on touch. No clock or Airport Watch. Defer flight logs, historical statistics, trails and playback. Keep only current observations and the operational settings needed to respect request limits.
+
+For the future P4, plan a geographic map with offline caching, airport and city labels, adjustable opacity, and a radar-only switch. Evaluate licensed aircraft images and additional model specifications, JPEG decoding, accelerated drawing, and optional microSD for assets. Benchmark memory and LCD bandwidth on the actual board. Keep the provider, metadata, rendering and hardware driver layers separate.
+
+## December 24 baseline
 
 Build a standalone USB-powered desktop aircraft display centered on a configurable location. Use the **Elecrow CrowPanel Advance 5-inch ESP32-P4, 800 × 480**, without the camera. Keep the complete parts cost around $50 before shipping and tax. Prefer reliable, maintainable hardware and open components with commercial flexibility. Avoid mandatory subscriptions or home servers. The board has Wi-Fi through the onboard C6. It needs an external data source for aircraft positions.
 
 **Wi-Fi and aircraft API integration are the next software priority.** Use the Elecrow V1.0 RGB wiring and preserve the C6 factory firmware. Test reconnects, DNS, time synchronization and certificate validation. Keep network credentials private. Preserve source attribution, freshness and quota handling. Never substitute demo tracks for unavailable data.
 
-## Decisions in order
+## Earlier decisions in order
 
 | Pacific date | Decision or evidence |
 | :--- | :--- |

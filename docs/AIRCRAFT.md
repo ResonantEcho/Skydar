@@ -1,6 +1,10 @@
 # Aircraft reference cards
 
-Skydar matches the ADSB.lol aircraft field `t` to the local table in [specs.h](../device/main/specs.h). The type code is optional. A missing, invalid or unsupported type leaves the aircraft visible with its regular flight data. Never infer a model from a callsign. The lookup needs no extra requests.
+Skydar matches the active provider’s aircraft field `t` to the local table in [specs.h](../device/main/specs.h). The type code is optional. A missing, invalid or unsupported type leaves the aircraft visible with its regular flight data. Never infer a model from a callsign. The lookup needs no extra requests.
+
+## Spotlight
+
+[readsb JSON field definitions](https://github.com/wiedehopf/readsb/blob/dev/README-json.md). Read registration from r, category from the emitter category, and military designation only from bit zero of dbFlags. Do not infer military service from speed, aircraft type or callsign. Missing or ambiguous identities cannot silently select another track. Climb rates are reported feet per minute, never calculated from a stored path.
 
 ## Interpretation
 

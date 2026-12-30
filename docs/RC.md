@@ -1,14 +1,18 @@
-# Skydar 1.0.0-rc.9 • Hosyond 5-inch
+# Skydar 1.0.0-rc.10 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
 
-## RC9 dashboard
+## RC10 dashboard
 
 Tap the SKYDAR wordmark to open About. Tap anywhere to return. The version and developer now use 24 px type on both About and the startup screen. Traffic board headings use three 24 px digits with a drawn degree symbol.
 
 Radar and Traffic board display statute miles. Internal ranges stay in nautical miles so saved coverage and filtering remain unchanged. Aircraft cards use feet, pounds and statute miles. Weather defaults to Fahrenheit, mph and inches of mercury. Explicit temperature and wind choices persist. Air quality keeps the conventional pollutant concentrations and US AQI.
 
-A saved request deadline after restart or location change displays a countdown when no tracks are visible. On HTTP 429, a numeric Retry-After is used within 180 seconds to 24 hours. Missing or invalid hints fall back to 24 hours. Rebooting will not clear it.
+In Standard, a saved request deadline after restart or location change displays a countdown when no tracks are visible. On HTTP 429, a numeric Retry-After is used within 180 seconds to 24 hours. Missing or invalid hints fall back to 24 hours. Rebooting will not clear it.
+
+## Free hosted feeds
+
+Settings > Aircraft data source selects a single source. Standard uses ADSB.lol and is always selected at power-on. Personal is an explicit session-only opt-in to [adsb.fi](https://adsb.fi/) and sends the rounded center there instead. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
 
 ## Recovery and display
 
@@ -18,7 +22,7 @@ Incomplete or invalid weather sections keep the last good reading until expiry a
 
 ## Timing and animated weather
 
-Radar requests a snapshot 180 seconds after the previous attempt finishes. NVS enforces a minimum interval across restarts. The six-second sweep is visual only. Weather and air normally refresh every 15 minutes. Network errors and provider limits may delay updates.
+Standard requests a snapshot 180 seconds after the previous attempt finishes. NVS enforces a minimum interval across restarts. The six-second sweep is visual only. Weather and air normally refresh every 15 minutes. Network errors and provider limits may delay updates.
 
 On the Weather screen, the current [Open-Meteo weather code and is_day flag](https://open-meteo.com/en/docs) drive the scene. Clear skies show a sun or moon. Clouds, precipitation, fog and thunderstorms are drawn on the existing canvas. Lightning is a small illustrative bolt, not real lightning detection. No additional network calls or animation frame buffers are needed. The Night mode setting controls screen brightness and tint separately. Check the display on hardware for smooth motion and touch response while data refreshes.
 
@@ -30,7 +34,7 @@ Both views share the current 28.8, 57.5 or 115.1 mi range and the same nearest 3
 
 ## Aircraft specifications
 
-Tap the selected aircraft’s More Info button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. The model name appears above the callsign when matched. Other aircraft show the reported type code or a fallback. Engine options describe the family, not an individual aircraft. Use Radar or swipe to leave the reference page.
+Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing model does not prevent inspection. The page follows the selected identifier and reports when the aircraft leaves the snapshot. Vertical speed uses barometric rate when valid and geometric rate otherwise. Registration and climb data show N/A when absent. MIL on Radar and an amber ring around a Traffic Board icon require the military database flag. An absent flag is inconclusive. Model specs opens [reference data](AIRCRAFT.md) for the 12 supported types. The model name appears above the callsign when matched. Other aircraft show the reported type code or a fallback. Engine options describe the family, not an individual aircraft. Use Radar or swipe to leave the reference page.
 
 ## Display changes
 
@@ -41,21 +45,21 @@ Tap the selected aircraft’s More Info button on Radar for [model reference dat
 * 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7 or RC8 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8 or RC9 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc9.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc10.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc9
+cd ~/Downloads/skydar-hosyond-rc10
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7 or RC8 app. They save the verified app beside factory.bin. Use the new RC9 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8 or RC9 app. They save the verified app beside factory.bin. Use the new RC10 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc9/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc10/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
 ```
 
 ## First boot
@@ -70,11 +74,17 @@ The intro shows the firmware version and developer. Confirm Wi-Fi in Settings. E
 
 Connecting with a saved location enables external requests automatically. [Open-Meteo](https://open-meteo.com/) receives city or ZIP queries and forecast and air coordinates to five decimal places. [ADSB.lol](https://www.adsb.lol/) receives the center rounded to two decimal places. Providers see the public IP. Time uses pool.ntp.org. Saved network credentials and location are readable from flash. Use once avoids saving a new network. Protect local backups.
 
-Aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include [DM Sans license](../hosyond/OFL.txt).
+Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
 
-[Device CI](https://github.com/ResonantEcho/Skydar/actions/runs/52714970403) and [RAM CI](https://github.com/ResonantEcho/Skydar/actions/runs/52714970387) passed for cf18e965ba5d222bbe94cb37034ea007fa4576a6. The [provider check](https://github.com/ResonantEcho/Skydar/actions/runs/52715888071) returned four HTTP 200 responses and decoded the forecast, AQI and 30 qualifying SFO tracks over host TLS. Its earlier run timed out during dependency setup. CI now separates installation and endpoint checks.
+[S3 device](https://github.com/ResonantEcho/Skydar/actions/runs/52833648556) and [S3 RAM](https://github.com/ResonantEcho/Skydar/actions/runs/52833648549) passed on 942d723d1e9b5fc41d75f126dcb0bdd113d0e4a9. [Standard integration](https://github.com/ResonantEcho/Skydar/actions/runs/52833648638) returned four HTTP 200s and retained 32 positions. The [one-off personal API check](https://github.com/ResonantEcho/Skydar/actions/runs/52833246528) decoded both public SFO samples on host TLS. No raw data is included in the release.
+
+[P4 regression builds](https://github.com/ResonantEcho/Skydar/actions/runs/52833648610) and [LCD validation](https://github.com/ResonantEcho/Skydar/actions/runs/52833648658) passed. These builds check shared code and are not P4 releases.
+
+RC10 is 1,956,656 bytes, SHA-256 `ff137997e7c3b31d8d448e00e5878908bcb76396c735be3380a3a395d808242a`. ZIP SHA-256 `8980942c70524ab6560e15d2911f713b8bf132b3d5c7ffc97a27c71da0e36be3`. Reused the verified private RC9 illustration pack. Checked the app with esptool 5.7.0, both rendering paths, six host test programs, mock provider deadlines, 31 tests via Python discovery and simulated upgrade and rollback using RC9 and RC10 binaries. Verify real touch, TLS, frame rate, data consumption and sustained operation on the physical unit.
+
+Historical RC9 [Device CI](https://github.com/ResonantEcho/Skydar/actions/runs/52714970403) and [RAM CI](https://github.com/ResonantEcho/Skydar/actions/runs/52714970387) passed for cf18e965ba5d222bbe94cb37034ea007fa4576a6. The [provider check](https://github.com/ResonantEcho/Skydar/actions/runs/52715888071) returned four HTTP 200 responses and decoded the forecast, AQI and 30 qualifying SFO tracks over host TLS. Its earlier run timed out during dependency setup. CI now separates installation and endpoint checks.
 
 The private app is 1,949,472 bytes, SHA-256 `1d450954e2f7913940ca8b85c98c423990d2f7778c3b81c1453a2f8d57e18e4b`. The complete ZIP SHA-256 is `df5dd78fbbd6943d60cc90e1ed611dd9f527e01f5e5a726ae57be7555cfe1b58`. Reused verified RC8 tiles. Checked esptool image integrity, both render paths, six C++ host programs, request budget, HTTP header parsing, 30 tests via Python discovery and simulated RC8 upgrade and rollback with real binaries. The injected touch faults exercise host stubs. Physical validation is pending.
 
@@ -101,4 +111,3 @@ Use [device CI](https://github.com/ResonantEcho/Skydar/actions/workflows/device.
 [December 29 integration run](https://github.com/ResonantEcho/Skydar/actions/runs/52551501123) returned four HTTP 200 responses, resolved San Francisco, CA, decoded the forecast and AQI, and retained 32 qualifying tracks at the test airport. This exercises the C++ parsers over host TLS. The board uses a separate ESP-IDF transport.
 
 Verify on hardware before tagging. Check saved Wi-Fi and units after restart, splash timing, place label, aircraft selection and refresh, range changes, model ages, network recovery, location switching, screen sleep, rollback and a 24-hour stability run with LCD and HTTPS active. Review credential protection and signed updates before production.
-

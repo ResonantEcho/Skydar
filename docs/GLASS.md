@@ -10,6 +10,6 @@ Inter Bold headings, JetBrains Mono Regular readouts and existing DM Sans labels
 python tools/pack_font.py DMSans_700Bold.ttf Inter_700Bold.ttf jetbrains-mono-latin-400-normal.woff2 > hosyond/main/font.h
 ```
 
-The JetBrains input is from @fontsource/jetbrains-mono 6.0.1. Include all three OFL notices from hosyond in any distribution. The public build uses fallback weather graphics. Only the matching RC9 installer accepts the private RC9 package.
+The JetBrains input is from @fontsource/jetbrains-mono 6.0.1. Include all three OFL notices from hosyond in any distribution. The public build uses fallback weather graphics. Use the matching release installer for each private package.
 
 Before production, verify physical touch, night contrast, long callsigns, aircraft near the edge of the scope, frame pacing during HTTPS, and private artwork packaging on the S3. The reference diagram illustrates a jet or piston configuration and does not represent scale aircraft geometry.
