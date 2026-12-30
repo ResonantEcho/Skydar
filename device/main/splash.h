@@ -12,10 +12,10 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.7";
+    return "1.0.0-rc.8";
 #endif
 }
-inline void draw(Canvas& c,unsigned ms) {
+inline void draw(Canvas& c,unsigned ms,bool about=false) {
     constexpr unsigned mint=0x46f4cf, white=0xf2f9ff;
     constexpr float rad=0.01745329252f;
     c.gradient(0,0,800,480,0,0x0b2039,0x040c1c);
@@ -62,10 +62,13 @@ inline void draw(Canvas& c,unsigned ms) {
     }
     char label[48];
     std::snprintf(label,sizeof label,"Version %s",version());
-    c.center(400,326,label,16,0x9dc4de);
-    c.round(304,375,192,4,2,0x183754);
-    c.round(304,375,4+188*ms/duration,4,2,mint);
-    c.center(400,423,"Developed by Joshua Franklin",16,0xb5cbdd);
+    c.center(400,323,label,24,0x9dc4de);
+    if(about) c.center(400,371,"Tap anywhere to return",16,mint);
+    else {
+        c.round(304,375,192,4,2,0x183754);
+        c.round(304,375,4+188*ms/duration,4,2,mint);
+    }
+    c.center(400,417,"Developed by Joshua Franklin",24,0xb5cbdd);
 }
 }
 

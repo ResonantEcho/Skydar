@@ -79,11 +79,15 @@ void worker(void*) {
             if(!publish(id)) continue;
         }
         if(now>=radar) {
-            int code=aircraft(lat,lon,working.tracks);
+            std::uint32_t retryAt=0;
+            int code=aircraft(lat,lon,working.tracks,retryAt);
             if(code==200) working.fetched=std::time(nullptr);
-            working.traffic=code==200?"No tracks in range":code==425?"Waiting for quota":
-                code==429?"Provider rate limit":"Aircraft unavailable";
-            radar=std::time(nullptr)+(code==425?30:180);
+            std::snprintf(working.traffic,sizeof working.traffic,"%s",
+                          code==200?"No tracks in range":"Aircraft unavailable");
+            // A persisted budget delay can outlast a reboot or location change.
+            // Use its deadline rather than probing NVS every 30 seconds.
+            radar=retryAt ? time_t(retryAt) : std::time(nullptr)+180;
+            working.retryAt=retryAt;
             if(!publish(id)) continue;
         }
         if(now>=forecast) {
@@ -134,5 +138,6 @@ void read(Snapshot& out) {
     if(lock) xSemaphoreTake(lock,portMAX_DELAY);
     out=published;
     if(lock) xSemaphoreGive(lock);
+    if(out.retryAt) out.countdown(std::time(nullptr));
 }
 }

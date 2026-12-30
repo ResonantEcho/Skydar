@@ -153,13 +153,17 @@ struct Reservation {
 #ifdef ESP_PLATFORM
 // A single network worker owns the request budget, including retries and
 // location changes. Reserve in NVS first, so restarting cannot trigger a burst.
-int aircraft(double lat,double lon,skydar::Frame& out) {
+int aircraft(double lat,double lon,skydar::Frame& out,std::uint32_t& retryAt) {
+    retryAt=0;
     if (!(std::abs(lat)<=90 && std::abs(lon)<=180)) return 400;
     const auto now=std::time(nullptr);
     if (now<1577836800 || now>4102444800LL) return 503;
     Reservation budget;
     if (!budget.load()) return 503;
-    if (!budget.limit.reserve(now)) return 425;
+    if (!budget.limit.reserve(now)) {
+        retryAt=budget.limit.next;
+        return 425;
+    }
     Buffer data(static_cast<char*>(heap_caps_malloc(bodyCap,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT)),std::free);
     if (!data || !budget.commit()) return 503;
     // Add one mile to cover rounding the center to 0.01 degrees.
@@ -169,6 +173,7 @@ int aircraft(double lat,double lon,skydar::Frame& out) {
     if (code==429) {
         budget.limit.throttle(now,nullptr);
         if (!budget.commit()) return 503;
+        retryAt=budget.limit.next;
     }
     if (code!=200) return code;
     return decode(data.get(),lat,lon,double(std::time(nullptr)),out) ? 200 : 502;

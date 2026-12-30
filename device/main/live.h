@@ -1,10 +1,11 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include "conditions.h"
 #include "traffic.h"
 namespace live {
 bool resolve(const char* input,double& lat,double& lon,char* city,size_t cap);
 int get(const char* url,char* out,size_t cap);
 bool weather(double lat,double lon,skydar::Conditions& out);
-int aircraft(double lat,double lon,skydar::Frame& out);
+int aircraft(double lat,double lon,skydar::Frame& out,std::uint32_t& retryAt);
 }

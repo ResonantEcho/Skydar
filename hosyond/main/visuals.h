@@ -3,6 +3,7 @@
 #include "weather.h"
 
 namespace sky {
+constexpr double miles(double nm) { return nm * (1852.0 / 1609.344); }
 constexpr unsigned bg=0x071325, aqua=0x46f4cf, ice=0xf2f9ff, blue=0x65caff,
     muted=0xa8bed5, violet=0xb39aff, gold=0xffcd63, coral=0xff7c82;
 constexpr float rad=0.01745329252f;
@@ -29,7 +30,7 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24,y-13,"SKYDAR",24,ice);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr) {
+inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
@@ -105,7 +106,8 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     c.disk(690,29,4,aqua); c.text(702,20,"North up",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
-        c.text(500,46,p.callsign,c.width(p.callsign,40)>194?24:40,gold);
+        c.text(500,46,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,ice);
+        c.text(500,65,p.callsign,24,gold);
         c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
         const char* labels[]={"Altitude","Distance","Track",f.snapshot?"Ground speed":"Position age"};
         unsigned ink[]={aqua,blue,violet,p.ageSec>(f.snapshot?180:30)?coral:gold};
@@ -114,7 +116,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
             c.round(x,y,136,78,13,0x0b1d34);
             c.text(x+13,y+11,labels[i],16,muted);
             if(i==0) std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
-            if(i==1) std::snprintf(t,sizeof t,"%.1f NM",p.distanceNm);
+            if(i==1) std::snprintf(t,sizeof t,"%.1f mi",miles(p.distanceNm));
             if(i==2) std::snprintf(t,sizeof t,"%03d deg",int(p.heading));
             if(i==3) {
                 if(!f.snapshot) std::snprintf(t,sizeof t,"%.0f s",p.ageSec);
@@ -130,7 +132,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
         c.center(640,198,status?status:"Select an aircraft",24,ice);
-        c.center(640,235,status?"Check Settings or wait for refresh":"Tap a plane for flight details",16,muted);
+        c.center(640,235,status?"Aircraft data updates automatically":"Tap a plane for flight details",16,muted);
     }
     c.gradient(500,297,281,54,14,0x27539b,0x254286);
     forecast_art::sun(c,529,324,10);
@@ -143,13 +145,13 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         int x=500+96*i,range=25<<i;
         bool active=range==f.rangeNm;
         c.round(x,392,88,54,14,active?aqua:0x203754);
-        std::snprintf(t,sizeof t,"%d NM",range);
+        std::snprintf(t,sizeof t,"%.1f mi",miles(range));
         c.center(x+44,410,t,16,active?bg:ice);
     }
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0) {
-    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status); return;}
+inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr) {
+    if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status,model); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);
     const char* tabs[]={"Radar","Weather","7 days","Air quality"};

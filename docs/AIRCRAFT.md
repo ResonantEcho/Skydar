@@ -1,10 +1,12 @@
 # Aircraft reference cards
 
-RC4 matches the ADSB.lol aircraft field `t` to the local table in [specs.h](../device/main/specs.h). The type code is optional. A missing, invalid or unsupported type leaves the aircraft visible with its regular flight data. Never infer a model from a callsign. The lookup needs no extra requests.
+Skydar matches the ADSB.lol aircraft field `t` to the local table in [specs.h](../device/main/specs.h). The type code is optional. A missing, invalid or unsupported type leaves the aircraft visible with its regular flight data. Never infer a model from a callsign. The lookup needs no extra requests.
 
 ## Interpretation
 
-The card gives examples of manufacturer configurations for a model family. An ICAO designator can cover different engines, production years and weight limits. Passenger layouts and cargo conversions vary. Published maxima for seats, range, fuel and takeoff weight are independent limits that need not apply simultaneously. The C172 reference is the current Skyhawk example, not a claim about an older aircraft. N/A means this table has no verified value. TAS refers to true airspeed and GS to ground speed. Never substitute one for the other. The display cannot determine actual weight, fuel remaining, passenger load or power setting.
+The card gives examples of manufacturer configurations for a model family. An ICAO designator can cover different engines, production years and weight limits. Passenger layouts and cargo conversions vary. Published maxima for seats, range and takeoff weight are independent limits that need not apply simultaneously. The C172 reference describes the current Skyhawk. An engine family is a manufacturer example, never a live identification of the installed engine or its power setting.
+
+The previous 12 entries supplied only two fuel capacities and one maximum cruise speed, so those fields were removed. The full-width engine row names engine families or options. The live ground speed remains in mph. The table converts published metres to feet (0.3048 m per foot), metric tonnes to pounds (0.45359237 kg per pound, rounded to the nearest hundred pounds), and nautical miles to statute miles (1852 / 1609.344, rounded to the nearest mile). Skyhawk dimensions use Textron's feet and inches directly.
 
 ## Reference sources
 
@@ -13,8 +15,13 @@ The card gives examples of manufacturer configurations for a model family. An IC
 | B737, B738, B739 | [Boeing 737 Next Generation](https://www.boeing.com/commercial/737ng), technical specifications, including the maximum passenger configuration in the 900 column |
 | B38M, B39M | [Boeing 737 MAX](https://www.boeing.com/commercial/737max.html), models 8 and 9, including high-density seating |
 | A319, A320, A321, A19N, A20N, A21N | [Airbus A320 family facts and figures, November 2025](https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf), family tables. A21N figures include the extended-range configuration. |
-| A20N | [A320neo product page](https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo) takes precedence for the 3,400 NM range and 7,060 US gal capacity. |
-| C172 | [Textron Aviation Skyhawk](https://cessna.txtav.com/en/piston/cessna-skyhawk) specifications, including pilot in the four occupants, usable fuel and max cruise in knots TAS |
+| A20N | [A320neo product page](https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo) takes precedence for the 3,400 NM range. |
+| C172 | [Textron Aviation Skyhawk](https://cessna.txtav.com/en/piston/cessna-skyhawk) specifications, including pilot in the four occupants, [engine, power and dimensions](https://cessna.txtav.com/-/media/cessna/files/product-cards/piston/skyhawk_product_card.ashx) |
+
+## Engine references
+
+- [Airbus A320 family FAQ](https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a320-family) identifies CFM56 and IAE V2500 families for the original generation. [Airbus A320neo engine choices](https://build.airbus.com/2-template-a320neo/) identifies CFM LEAP-1A and Pratt & Whitney PW1100G-JM.
+- Boeing’s technical specifications above identify the NG and MAX powerplants. [CFM fleet statistics](https://www.cfmaeroengines.com/fleet-statistics) distinguish the LEAP-1A from the MAX’s LEAP-1B.
 
 ## Maintenance
 

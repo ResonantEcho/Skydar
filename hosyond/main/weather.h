@@ -120,7 +120,7 @@ inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wi
         c.center(110+i*186,346,t,24,0xffffff);
     }
     const char* labels[]={"Humidity","Wind","Pressure","Rain chance"};
-    const char* formats[]={"%d%%",wind?"%d km/h":"%d mph","%d hPa","%d%%"};
+    const char* formats[]={"%d%%",wind?"%d km/h":"%d mph",nullptr,"%d%%"};
     const int values[]={a.humidity,a.wind,a.pressure,a.days[0].rain};
     constexpr unsigned accents[]={0x4dddfa,0x46f4cf,0xb19cff,0x70aaff};
     for(int i=0;i<4;i++){
@@ -128,7 +128,8 @@ inline void weather(Canvas& c,const skydar::Station& s,bool metric=false,bool wi
         c.round(404,y,376,69,16,0x13263e);
         symbol(c,443,y+34,i,accents[i]);
         c.text(477,y+25,labels[i],16,0xcedef7);
-        std::snprintf(t,sizeof t,formats[i],values[i]);
+        if(i==2) std::snprintf(t,sizeof t,"%.2f inHg",a.pressure/33.8638866667);
+        else std::snprintf(t,sizeof t,formats[i],values[i]);
         c.center(693,y+21,t,24,accents[i]);
     }
 }

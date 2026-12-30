@@ -11,7 +11,7 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Traffic, Specs, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Specs, About, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
 Screen screen=Home;
 skydar::Station ui;
 Keyboard keys;
@@ -193,7 +193,7 @@ void drawSettings(Canvas& c) {
     } else if(screen==Options) {
         header(c,"Display and units");
         const char* fields[]={"Brightness","Night mode","Sleep after","Radar range","Temperature","Wind"};
-        const char* options[][4]={{"25%","50%","75%","100%"},{"Off","On"},{"Never","30 sec","1 min","5 min"},{"25 NM","50 NM","100 NM"},{"F","C"},{"mph","km/h"}};
+        const char* options[][4]={{"25%","50%","75%","100%"},{"Off","On"},{"Never","30 sec","1 min","5 min"},{"28.8 mi","57.5 mi","115.1 mi"},{"F","C"},{"mph","km/h"}};
         int active[]={edit.brightness/25-1,edit.night,edit.timeout==300?3:edit.timeout/30,edit.range==100?2:edit.range/25-1,edit.celsius,edit.metricWind};
         for(int i=0;i<6;i++){
             int y=88+i*54;
@@ -301,7 +301,9 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
     int dx=u-x;
     bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
-    if(screen==Specs) {
+    if(screen==About) {
+        if(click || swipe) go(Home);
+    } else if(screen==Specs) {
         if(swipe || (click && inside(u,v,16,12,122))) go(Home);
     } else if(screen==Traffic) {
         if(swipe || (click && inside(u,v,12,7,112,48))) {
@@ -321,7 +323,8 @@ extern "C" void release_touch(int x,int y,int u,int v) {
             }
         }
     } else if(screen==Home) {
-        if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
+        if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?50:65)) go(About);
+        else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
             reference=specs::selected(ui.radar);
             if(reference) go(Specs);
         } else if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
@@ -353,6 +356,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         asleep=true;light();
         if(screen==Pass)go(Wifi);
     }
+    if(screen==About) {intro::draw(c,ms%intro::duration,true);return;}
     if(screen==Specs && reference) {specs::draw(c,*reference);return;}
     if(screen==Home || screen==Traffic) {
         refreshData(std::time(nullptr));
@@ -368,9 +372,10 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(ui.page==skydar::Radar) {
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms);
+        const auto* model=ui.page==skydar::Radar?specs::selected(ui.radar):nullptr;
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr);
         if(ui.page==skydar::Radar) {
-            if(specs::selected(ui.radar)) {
+            if(model) {
                 c.box(699,48,92,50,0x142945);
                 c.round(700,52,90,44,10,aqua);
                 c.center(745,64,"Specs",16,bg);

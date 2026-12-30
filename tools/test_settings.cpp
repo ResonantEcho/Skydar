@@ -53,6 +53,15 @@ static void capture(){
 static void capture(){}
 #endif
 int main(){
+    static_assert(sky::miles(25)>28.76 && sky::miles(25)<28.77);
+    live::Snapshot waiting{};
+    waiting.retryAt=100000;
+    waiting.countdown(99821);
+    assert(!std::strcmp(waiting.traffic,"Refresh in 2:59"));
+    waiting.countdown(13600);
+    assert(!std::strcmp(waiting.traffic,"Retry in 24h 00m"));
+    waiting.countdown(100000);
+    assert(!std::strcmp(waiting.traffic,"Loading aircraft"));
     // Day and night effects animate inside the landscape only.
     static uint16_t before[800*480];
     Canvas testCanvas{image};
@@ -105,6 +114,8 @@ int main(){
     tapAt(740,33);assert(screen==Options);
     tapAt(710,40);assert(screen==Home);
     assert(!ui.data.weatherTime && ui.radar.f.snapshot && !ui.radar.f.count);
+    tapAt(65,26);assert(screen==About);draw();
+    tapAt(400,200);assert(screen==Home && ui.page==skydar::Radar);
     auto& m=live::mock;
     m.data=skydar::sample;
     m.fetched=m.data.weatherTime=m.data.airTime=std::time(nullptr);
@@ -136,6 +147,9 @@ int main(){
     tapAt(72,30);assert(screen==Home && ui.page==skydar::Radar);
     for(const auto& model:specs::models) {
         assert(specs::find(model.code)==&model);
+        assert(Canvas::width(model.name,16)<198 && Canvas::width(model.engineFamily,24)<730);
+        assert(std::strstr(model.length," ft") && std::strstr(model.span," ft"));
+        assert(std::strstr(model.range," mi") && std::strstr(model.weight," lb"));
         Canvas c{image};
         specs::draw(c,model);
     }
