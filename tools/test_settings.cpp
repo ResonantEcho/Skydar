@@ -119,6 +119,11 @@ int main(){
     assert(!ui.data.weatherTime && ui.radar.f.snapshot && !ui.radar.f.count);
     tapAt(65,26);assert(screen==About);draw();
     tapAt(400,200);assert(screen==Home && ui.page==skydar::Radar);
+    tapAt(490,325);assert(ui.page==skydar::Radar);
+    tapAt(600,298);assert(ui.page==skydar::Weather);
+    tapAt(45,440);assert(ui.page==skydar::Radar);
+    tapAt(612,350);assert(ui.page==skydar::Weather);
+    tapAt(45,440);assert(ui.page==skydar::Radar);
     auto& m=live::mock;
     m.data=skydar::sample;
     m.fetched=m.data.weatherTime=m.data.airTime=std::time(nullptr);

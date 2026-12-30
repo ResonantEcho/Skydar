@@ -1,6 +1,7 @@
 #include "feeds.h"
 #include "wifi.h"
 #include <cstring>
+#include <strings.h>
 #include <ctime>
 #include <cstdio>
 #include "esp_http_client.h"
@@ -12,10 +13,16 @@
 
 namespace live {
 namespace {
-struct Body { char* dest; size_t space; int64_t deadline; bool failed; };
+struct Body { char* dest; size_t space; int64_t deadline; bool failed; char* retry; };
 esp_err_t receive(esp_http_client_event_t* event) {
     auto& b=*static_cast<Body*>(event->user_data);
     if(esp_timer_get_time()>b.deadline) b.failed=true;
+    if(event->event_id==HTTP_EVENT_ON_HEADER && event->header_key && event->header_value &&
+       !strcasecmp(event->header_key,"Retry-After")) {
+        size_t n=strnlen(event->header_value,16);
+        if(n<16) std::memcpy(b.retry,event->header_value,n+1);
+        else b.retry[0]=0;
+    }
     if(event->event_id==HTTP_EVENT_ON_DATA && event->data_len>0) {
         size_t n=event->data_len;
         if(n>=b.space || std::memchr(event->data,0,n)) b.failed=true;
@@ -99,9 +106,14 @@ void worker(void*) {
 }
 }
 int get(const char* url,char* out,size_t cap) {
+    char ignored[16]{};
+    return get(url,out,cap,ignored);
+}
+int get(const char* url,char* out,size_t cap,char (&retry)[16]) {
+    retry[0]=0;
     if(!cap || std::strncmp(url,"https://",8)) return -1;
     *out=0;
-    Body body{out,cap,esp_timer_get_time()+25000000,false};
+    Body body{out,cap,esp_timer_get_time()+25000000,false,retry};
     esp_http_client_config_t cfg{};
     cfg.url=url;
     cfg.crt_bundle_attach=esp_crt_bundle_attach;

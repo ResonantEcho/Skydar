@@ -115,7 +115,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     if(selected>=0) {
         const auto& p=f.targets[selected];
         c.text(500,48,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,muted);
-        c.text(500,65,p.callsign,24,gold);
+        c.text(500,65,p.callsign,Canvas::width(p.callsign,24)>190?18:24,gold);
         if(!model) plane(c,748,73,p.heading,gold);
         const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
         const char* compass[]={"N","NE","E","SE","S","SW","W","NW"};
@@ -133,7 +133,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
             } else if(i==2) std::snprintf(t,sizeof t,"%.1f mi",miles(p.distanceNm));
             else {
                 int hdg=int(p.heading)%360;
-                std::snprintf(t,sizeof t,"%03d  %s",hdg,compass[int((hdg+22.5)/45)&7]);
+                std::snprintf(t,sizeof t,"%03d  %s",hdg,compass[int((p.heading+22.5)/45)&7]);
                 c.circle(x+56,y+40,3,ice,2);
             }
             c.text(x+11,y+35,t,Canvas::width(t,21)>121?17:21,ice);
@@ -144,8 +144,8 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         }
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
-        c.center(640,198,status?status:"Select an aircraft",24,ice);
-        c.center(640,235,status?"Aircraft data updates automatically":"Tap a plane for flight details",16,muted);
+        c.center(640,198,status?status:"Select an aircraft",status && Canvas::width(status,24)>288?18:24,ice);
+        if(!status) c.center(640,235,"Tap a plane for flight details",16,muted);
     }
     glass(c,498,297,285,54,12,0x3867a4,0x203e64,0x182e4c);
     forecast_art::sun(c,529,324,10);

@@ -86,16 +86,31 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
     const int64_t end=start+180000000;
 #endif
     bool cancel=false;
+    unsigned failures=0;
+    int64_t retry=0;
     while (esp_timer_get_time() < end) {
         delay_ms(10);
         int64_t now=esp_timer_get_time();
         if(now>=next && present((unsigned)((now-start)/1000))) next=now+150000;
+        if(now<retry) continue;
         uint8_t data[6];
         rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 100);
-        if (rc != ESP_OK) return rc;
+        if (rc==ESP_OK && (data[0]&0x80))
+            rc=i2c_master_transmit(dev,clear,sizeof clear,100);
+        if (rc!=ESP_OK) {
+            // Drop interrupted gestures. Display refresh continues between retries.
+            down=false;
+            cancel=true;
+            if (++failures==3) {
+                i2c_master_bus_reset(bus);
+                reset_touch();
+                failures=0;
+            }
+            retry=esp_timer_get_time()+100000;
+            continue;
+        }
+        failures=0;
         if (!(data[0] & 0x80)) continue;
-        rc = i2c_master_transmit(dev, clear, sizeof clear, 100);
-        if (rc != ESP_OK) return rc;
         unsigned count = data[0] & 15;
         if (count==0) {
             if(down && !cancel) {release_touch(x,y,u,v); next=0;}
@@ -146,3 +161,4 @@ void app_main(void) {
     else puts("SKYDAR complete");
     fflush(stdout);
 }
+

@@ -323,7 +323,7 @@ extern "C" void release_touch(int x,int y,int u,int v) {
             }
         }
     } else if(screen==Home) {
-        if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?50:65)) go(About);
+        if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?42:65)) go(About);
         else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
             reference=specs::selected(ui.radar);
             if(reference) go(Specs);
@@ -333,7 +333,9 @@ extern "C" void release_touch(int x,int y,int u,int v) {
             trafficPage=selected<0?0:selected/board::rows;
             go(Traffic);
         } else if(click && u>=737 && v<58) go(Menu);
-        else ui.release(x,y,u,v);
+        else if(click && ui.page==skydar::Radar && u>=480 && v>=297 && v<351) {
+            if(inside(u,v,498,297,285,54)) ui.page=skydar::Weather;
+        } else ui.release(x,y,u,v);
     } else if(click) tap(u,v);
 }
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){

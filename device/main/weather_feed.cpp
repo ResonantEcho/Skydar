@@ -60,7 +60,9 @@ bool parse(const char* payload,bool air,int64_t now,Conditions& out) {
         tmp.pressure=reading("pressure_msl",800,1100);
         tmp.wind=reading("wind_speed_10m",0,400);
         tmp.code=reading("weather_code",0,99);
-        tmp.nightSky=cJSON_GetNumberValue(field(current,"is_day"))==0;
+        const double daylight=number(field(current,"is_day"),0,1);
+        if(daylight!=0 && daylight!=1) valid=false;
+        tmp.nightSky=daylight==0;
         // Open-Meteo uses the returned UTC offset for all seven local midnights.
         const auto offset=int64_t(number(field(root,"utc_offset_seconds"),-43200,50400));
         const int64_t today=(now+offset)/86400;
@@ -94,14 +96,15 @@ bool parse(const char* payload,bool air,int64_t now,Conditions& out) {
 
 // Store provider timestamps as Unix seconds (UTC), temperatures in F and wind in mph.
 // Convert display units on a copy. A failed section retains its previous timestamp;
-// callers must clear both sections on a location change and check each age separately.
+// true means both refreshed. Partial success keeps the usable section and
+// schedules a shorter retry. Callers must clear both sections on a location change and check each age separately.
 bool weather(double lat,double lon,Conditions& out) {
     if(!std::isfinite(lat) || !std::isfinite(lon) || std::abs(lat)>90 || std::abs(lon)>180 ||
        std::time(nullptr)<1700000000) return false;
     // Reuse one bounded response buffer on the single HTTPS worker.
     static char payload[4096];
     char url[480];
-    bool updated=false;
+    int updated=0;
     for(int air=0;air<=1;air++) {
         int n=std::snprintf(url,sizeof url,air ?
             "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.5f&longitude=%.5f"
@@ -113,8 +116,8 @@ bool weather(double lat,double lon,Conditions& out) {
             lat,lon);
         payload[0]=0;
         if(n>0 && n<int(sizeof url) && get(url,payload,sizeof payload)==200 &&
-           parse(payload,air,std::time(nullptr),out)) updated=true;
+           parse(payload,air,std::time(nullptr),out)) ++updated;
     }
-    return updated;
+    return updated==2;
 }
 } // namespace live

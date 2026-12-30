@@ -169,9 +169,14 @@ int aircraft(double lat,double lon,skydar::Frame& out,std::uint32_t& retryAt) {
     // Add one mile to cover rounding the center to 0.01 degrees.
     char url[112];
     std::snprintf(url,sizeof url,"https://api.adsb.lol/v2/point/%.2f/%.2f/101",lat,lon);
-    int code=get(url,data.get(),bodyCap);
+    char retry[16]{};
+    int code=get(url,data.get(),bodyCap,retry);
     if (code==429) {
-        budget.limit.throttle(now,nullptr);
+        // The public API has a daily window. Reject unbounded retry values.
+        const auto received=std::time(nullptr);
+        const auto base=received>=now && received<=4102444800LL ? received : now;
+        budget.limit.throttle(base,retry);
+        if(budget.limit.next>base+86400) budget.limit.next=base+86400;
         if (!budget.commit()) return 503;
         retryAt=budget.limit.next;
     }

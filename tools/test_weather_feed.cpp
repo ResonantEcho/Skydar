@@ -55,6 +55,16 @@ int main() {
         assert(!live::parse(body.c_str(),false,now,out));
         assert(out.days[0].low==51);
     }
+    for(const char* value : {"null","2","0.5","false"}) {
+        auto body=makeForecast(now,0);
+        body.replace(body.find("\"is_day\":0")+9,1,value);
+        assert(!live::parse(body.c_str(),false,now,out) && out.nightSky);
+    }
+    auto day=makeForecast(now,0);
+    day.replace(day.find("\"is_day\":0")+9,1,"1");
+    assert(live::parse(day.c_str(),false,now,out) && !out.nightSky);
+    day.erase(day.find(",\"is_day\":1"),11);
+    assert(!live::parse(day.c_str(),false,now,out) && !out.nightSky);
     auto malformed=makeForecast(now,0);
     malformed.replace(malformed.find("75,69"),2,"null");
     assert(!live::parse(malformed.c_str(),false,now,out));
@@ -67,11 +77,13 @@ int main() {
     assert(!live::weather(37.64,-121,out));
     const int64_t stamp=std::time(nullptr);
     quality=makeAir(stamp);
-    assert(live::weather(37.64,-121,out));
+    assert(!live::weather(37.64,-121,out));
     assert(out.airTime==stamp && out.pm==8.1 && out.aqi==48 && !out.weatherTime);
     quality="{}";
     // Select an offset with no midnight rollover during the test.
     forecast=makeForecast(stamp,stamp%86400>43200?-21600:21600);
-    assert(live::weather(37.64,-121,out));
+    assert(!live::weather(37.64,-121,out));
     assert(out.weatherTime==stamp && out.airTime==stamp && out.ozone==42.9 && requests==6);
+    quality=makeAir(stamp);
+    assert(live::weather(37.64,-121,out) && requests==8);
 }

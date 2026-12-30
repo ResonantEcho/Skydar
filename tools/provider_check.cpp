@@ -37,7 +37,7 @@ int main() {
     std::printf("Geocoding %s\n",geo?city:"failed");
     lat=37.62; lon=-122.38; // SFO
     skydar::Conditions wx{};
-    live::weather(lat,lon,wx);
+    const bool complete=live::weather(lat,lon,wx);
     std::printf("Forecast %s, AQI %s\n",wx.weatherTime?"OK":"failed",wx.airTime?"OK":"failed");
     std::unique_ptr<char[]> data(new char[live::bodyCap]);
     skydar::Frame f;
@@ -69,5 +69,5 @@ int main() {
         std::printf("Metadata rows=%d category=%d type=%d dbFlags=%d military=%d\n",
                     cJSON_GetArraySize(rows),category,type,flags,military);
     }
-    return !(traffic && geo && wx.weatherTime && wx.airTime);
+    return !(traffic && geo && complete && wx.weatherTime && wx.airTime);
 }
