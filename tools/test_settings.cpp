@@ -94,6 +94,28 @@ int main(){
     draw(); assert(ui.radar.f.count==0);
     tapAt(530,411);assert(!ui.radar.f.count && !ui.radar.f.demo);
     tapAt(640,411);assert(ui.radar.f.count==1);
+    assert(ui.page==skydar::Radar && screen==Home);
+    tapAt(565,22);assert(screen==Traffic);
+    tapAt(250,120);assert(screen==Home && ui.page==skydar::Radar && !std::strcmp(ui.radar.key,"abc123"));
+    release_touch(400,200,200,200);draw();assert(screen==Traffic);
+    release_touch(400,200,200,200);draw();assert(screen==Home && ui.page==skydar::Weather);
+    release_touch(200,200,400,200);draw();assert(screen==Traffic);
+    tapAt(52,26);assert(screen==Home && ui.page==skydar::Radar);
+    auto original=m.tracks;
+    for(int i=0;i<31;i++) {
+        char id[12];
+        std::snprintf(id,sizeof id,"A%02d",i);
+        assert(skydar::add(m.tracks,0,0,0,0.01*(1+i),45,2,id,1000,id,0,"C172"));
+    }
+    draw();tapAt(565,22);assert(trafficPage==5 && screen==Traffic);
+    tapAt(82,440);assert(trafficPage==4);
+    tapAt(722,440);assert(trafficPage==5);
+    tapAt(125,380);assert(screen==Traffic);
+    tapAt(125,115);assert(screen==Home && !std::strcmp(ui.radar.key,"A30"));
+    tapAt(565,22);m.tracks={};draw();assert(trafficPage==0 && screen==Traffic);
+    tapAt(125,115);assert(screen==Traffic);
+    m.tracks=original;
+    release_touch(150,230,360,230);draw();assert(screen==Home && ui.page==skydar::Radar);
     tapAt(550,320);assert(ui.page==skydar::Weather);
     tapAt(510,439);tapAt(710,439);tapAt(110,439);
     refreshData(m.fetched+301);assert(!ui.radar.f.count);

@@ -1,3 +1,4 @@
+#include "traffic_board.h"
 #include "feeds.h"
 #include <ctime>
 #include "keyboard.h"
@@ -9,14 +10,14 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
 Screen screen=Home;
 skydar::Station ui;
 Keyboard keys;
 prefs::Values pref,edit;
 net::Status radio;
 char target[33]{};
-int page=0;
+int page=0,trafficPage=0;
 unsigned last=0,now=0;
 bool asleep=false,ready=false;
 bool setup=false,waitingSave=false;
@@ -219,7 +220,7 @@ bool inside(int x,int y,int left,int top,int w,int h=50){
 void tap(int x,int y) {
     note="";
     if(screen==Name || screen==Pass || screen==Location){keyTap(x,y);return;}
-    if(inside(x,y,658,14,122)) {setup=false;waitingSave=false;go(Home);return;}
+    if(inside(x,y,658,14,122)) {ui.page=skydar::Radar;setup=false;waitingSave=false;go(Home);return;}
     if(inside(x,y,20,14,96)) {
         if(screen==Wifi || screen==Options){setup=false;waitingSave=false;}
         go(screen==Menu?Home:(screen==Networks || screen==Save || screen==Forget)?Wifi:Menu);
@@ -296,8 +297,32 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     last=now;
     if(asleep){asleep=false;light();return;}
     bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
-    if(screen==Home) {
-        if(click && u>=737 && v<58) go(Menu);
+    int dx=u-x;
+    bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
+    if(screen==Traffic) {
+        if(swipe || (click && inside(u,v,12,7,112,48))) {
+            ui.page=swipe && dx<0?skydar::Weather:skydar::Radar;
+            go(Home);
+        } else if(click) {
+            auto& f=ui.radar.f;
+            if(inside(u,v,12,422,148) && trafficPage>0) --trafficPage;
+            if(inside(u,v,640,422,148) && trafficPage<board::lastPage(f.count)) ++trafficPage;
+            if(inside(u,v,10,board::top,780,board::rows*board::height)) {
+                int i=trafficPage*board::rows+(v-board::top)/board::height;
+                if(i<f.count) {
+                    std::memcpy(ui.radar.key,f.targets[i].identity,sizeof ui.radar.key);
+                    ui.page=skydar::Radar;
+                    go(Home);
+                }
+            }
+        }
+    } else if(screen==Home) {
+        if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
+           (ui.page==skydar::Weather && swipe && dx>0)) {
+            int selected=skydar::hdSelected(ui.radar.f,ui.radar.key);
+            trafficPage=selected<0?0:selected/board::rows;
+            go(Traffic);
+        } else if(click && u>=737 && v<58) go(Menu);
         else ui.release(x,y,u,v);
     } else if(click) tap(u,v);
 }
@@ -321,10 +346,15 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         asleep=true;light();
         if(screen==Pass)go(Wifi);
     }
-    if(screen==Home) {
+    if(screen==Home || screen==Traffic) {
         refreshData(std::time(nullptr));
         const char* problem=!*pref.location?"Set location in Settings":
             radio.state!=net::Online?"Wi-Fi offline":feed.status;
+        if(screen==Traffic) {
+            trafficPage=std::min(trafficPage,board::lastPage(ui.radar.f.count));
+            board::draw(c,ui.radar,trafficPage,problem?problem:feed.traffic,radio.state==net::Online);
+            return;
+        }
         auto stamp=ui.page==skydar::Air?ui.data.airTime:ui.data.weatherTime;
         const char* status=nullptr;
         if(ui.page==skydar::Radar) {
@@ -332,6 +362,8 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
         sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status);
         if(ui.page==skydar::Radar) {
+            c.round(492,3,172,41,11,0x254263);
+            c.center(578,14,"Traffic board  >",16,aqua);
             c.box(674,8,126,41,0x142945);
             c.disk(691,28,5,radio.state==net::Online?aqua:muted);
             c.text(702,19,"Wi-Fi",16,ice);
