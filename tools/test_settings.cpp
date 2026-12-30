@@ -112,6 +112,14 @@ int main(){
     tapAt(722,440);assert(trafficPage==5);
     tapAt(125,380);assert(screen==Traffic);
     tapAt(125,115);assert(screen==Home && !std::strcmp(ui.radar.key,"A30"));
+    tapAt(742,70);assert(screen==Specs && !std::strcmp(reference->code,"C172"));
+    tapAt(72,30);assert(screen==Home && ui.page==skydar::Radar);
+    for(const auto& model:specs::models) {
+        assert(specs::find(model.code)==&model);
+        Canvas c{image};
+        specs::draw(c,model);
+    }
+    assert(!specs::find("") && !specs::find("ZZZZ"));
     tapAt(565,22);m.tracks={};draw();assert(trafficPage==0 && screen==Traffic);
     tapAt(125,115);assert(screen==Traffic);
     m.tracks=original;

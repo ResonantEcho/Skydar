@@ -1,3 +1,4 @@
+#include "specs.h"
 #include "traffic_board.h"
 #include "feeds.h"
 #include <ctime>
@@ -10,7 +11,7 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Traffic, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Specs, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
 Screen screen=Home;
 skydar::Station ui;
 Keyboard keys;
@@ -280,6 +281,7 @@ void tap(int x,int y) {
         target[0]=0;go(Wifi);
     }
 }
+const specs::Model* reference=nullptr;
 bool first=true,showIntro=true;
 }
 
@@ -299,7 +301,9 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
     int dx=u-x;
     bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
-    if(screen==Traffic) {
+    if(screen==Specs) {
+        if(swipe || (click && inside(u,v,16,12,122))) go(Home);
+    } else if(screen==Traffic) {
         if(swipe || (click && inside(u,v,12,7,112,48))) {
             ui.page=swipe && dx<0?skydar::Weather:skydar::Radar;
             go(Home);
@@ -317,7 +321,10 @@ extern "C" void release_touch(int x,int y,int u,int v) {
             }
         }
     } else if(screen==Home) {
-        if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
+        if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
+            reference=specs::selected(ui.radar);
+            if(reference) go(Specs);
+        } else if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
            (ui.page==skydar::Weather && swipe && dx>0)) {
             int selected=skydar::hdSelected(ui.radar.f,ui.radar.key);
             trafficPage=selected<0?0:selected/board::rows;
@@ -346,6 +353,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         asleep=true;light();
         if(screen==Pass)go(Wifi);
     }
+    if(screen==Specs && reference) {specs::draw(c,*reference);return;}
     if(screen==Home || screen==Traffic) {
         refreshData(std::time(nullptr));
         const char* problem=!*pref.location?"Set location in Settings":
@@ -362,6 +370,11 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
         sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status);
         if(ui.page==skydar::Radar) {
+            if(specs::selected(ui.radar)) {
+                c.box(699,48,92,50,0x142945);
+                c.round(700,52,90,44,10,aqua);
+                c.center(745,64,"Specs",16,bg);
+            }
             c.round(492,3,172,41,11,0x254263);
             c.center(578,14,"Traffic board  >",16,aqua);
             c.box(674,8,126,41,0x142945);

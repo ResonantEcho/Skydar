@@ -105,7 +105,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
     c.disk(690,29,4,aqua); c.text(702,20,"North up",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
-        c.text(500,46,p.callsign,c.width(p.callsign,40)>220?24:40,gold);
+        c.text(500,46,p.callsign,c.width(p.callsign,40)>194?24:40,gold);
         c.disk(748,68,23,0x253f5e); plane(c,748,68,p.heading,gold);
         const char* labels[]={"Altitude","Distance","Track",f.snapshot?"Ground speed":"Position age"};
         unsigned ink[]={aqua,blue,violet,p.ageSec>(f.snapshot?180:30)?coral:gold};
