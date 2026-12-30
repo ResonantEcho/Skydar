@@ -1,6 +1,16 @@
-# Skydar 1.0.0-rc.3 • Hosyond 5-inch
+# Skydar 1.0.0-rc.4 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## Traffic Board
+
+Radar is the default after initial Wi-Fi setup, including when the board was showing the list before shutdown. Tap Traffic board above the aircraft details or swipe left from Radar. Swipe right from Weather for the same list. Use Previous and Next for six rows at a time. Tap a flight to select it on Radar, or use the Radar button to return without changing selection. Swipe left from the list to continue to Weather.
+
+Both views share the current 25, 50 or 100 NM range and the same nearest 32 qualifying tracks. No extra network calls. The board shows the provider type code when available, altitude in feet, ground speed in knots, distance in nautical miles and track in degrees. A coral icon marks positions older than 180 seconds. The highlighted row follows the selected aircraft identifier. Position expiry and changes in range can remove the selection.
+
+## Aircraft specifications
+
+Tap the selected aircraft’s Specs button on Radar for [model reference data and sources](AIRCRAFT.md). The button appears for 12 supported type codes. Fuel capacity and reference performance are only shown when available. Use Radar or swipe to leave the reference page.
 
 ## Display changes
 
@@ -11,16 +21,16 @@ For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911
 * 25 NM is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 50 NM again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1 or RC2 on macOS
+## Upgrade from V6, RC1, RC2 or RC3 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Download [skydar-hosyond-rc.zip](https://github.com/ResonantEcho/Skydar/actions/runs/52661417105/artifacts/18204161372) to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Download [skydar-hosyond-rc.zip](https://github.com/ResonantEcho/Skydar/actions/runs/52662545350/artifacts/18202579922) to Downloads. Safari can also extract it into a folder of the same name. Save [upgrade_device.py](../tools/upgrade_device.py) in ~/Skydar. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
 cd ~/Skydar
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1 or RC2 app. They save the verified app beside factory.bin. Use the new RC3 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2 or RC3 app. They save the verified app beside factory.bin. Use the new RC4 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
@@ -44,7 +54,9 @@ Aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licen
 
 ## Verification and release gates
 
-[Build 52661417105](https://github.com/ResonantEcho/Skydar/actions/runs/52661417105) passed. RC3 is 1006320 bytes, SHA-256 `2f7396e1adfe682d713ccec4b9ba91e589601d02297c6d61502c331e76a024fd`. The app image, version and archive digests passed validation. The firmware host tests and 21 Python tests passed. Hardware verification remains pending.
+[Build 52662545350](https://github.com/ResonantEcho/Skydar/actions/runs/52662545350) passed. RC4 is 1,011,568 bytes, SHA-256 `03bf9ba1d500d3193fcf84c7e161bedb000d004a7a17ef0049a3ac842dd89205`. Verified firmware and archive digests, version and RC3 rollback file capture against the prior app. Host tests and 22 Python tests passed. Physical installation remains unverified.
+
+Historical RC3 [build 52661417105](https://github.com/ResonantEcho/Skydar/actions/runs/52661417105) passed. RC3 is 1006320 bytes, SHA-256 `2f7396e1adfe682d713ccec4b9ba91e589601d02297c6d61502c331e76a024fd`. The app image, version and archive digests passed validation. The firmware host tests and 21 Python tests passed. Hardware verification remains pending.
 
 Historical RC2 [build 52659019523](https://github.com/ResonantEcho/Skydar/actions/runs/52659019523) passed. RC2 is 1,005,456 bytes, SHA-256 `25643044b66cb89ac5565b3da91c412606b35ea1952e51f40fb5b81ca20c33ac`. Display and feed tests and 20 Python tests passed. Simulated flash round trips from both V6 and RC1 preserved the settings region. Physical display brightness and rollback remain unverified.
 

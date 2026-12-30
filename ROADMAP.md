@@ -2,6 +2,10 @@
 
 [Current decisions and history](docs/PROJECT.md) · [Hardware list](hardware/BOM.md)
 
+## Hosyond RC.4
+
+Radar stays the startup page after Wi-Fi setup. [Traffic Board](docs/RC.md) shares its snapshot, with six rows per page and selection by aircraft ID. [Model references](docs/AIRCRAFT.md) are local for 12 codes. Next check physical startup, list pagination during refresh, tap selection, return from Specs, night visibility and sustained operation. Scope and Horizon remain design studies.
+
 ## Hosyond RC.3
 
 [Verified build and upgrade](docs/RC.md). Ground speed in knots is in the selected aircraft panel. The Scope, Traffic board and Horizon interface concepts remain previews. Verify live speed and age on the device before changing layouts.
