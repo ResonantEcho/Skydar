@@ -3,7 +3,7 @@
 namespace prefs {
 struct Values {
     int brightness = 75;
-    int range = 50;
+    int range = 25;
     int timeout = 0;
     bool night = false;
     bool celsius = false;
@@ -17,3 +17,4 @@ bool reset();
 void backlight(int percent);
 bool validLocation(const char* text);
 }
+

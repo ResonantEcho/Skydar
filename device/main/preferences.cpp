@@ -87,12 +87,16 @@ Values load() {
     Record r{};
     size_t bytes = sizeof r;
     esp_err_t rc = nvs_get_blob(handle, key, &r, &bytes);
+    // Older records cannot distinguish the old default from an explicit 50.
+    // Keep the original blob format readable by the rollback firmware.
+    uint8_t explicitRange=0;
+    const bool modern=nvs_get_u8(handle,"range_set",&explicitRange)==ESP_OK && explicitRange==1;
     nvs_close(handle);
     if (rc != ESP_OK || bytes != sizeof r || r.version != 1 || r.flags > 7 ||
         r.location[64] != 0) return {};
     Values v;
     v.brightness = r.brightness;
-    v.range = r.range;
+    v.range = !modern && r.range==50 ? 25 : r.range;
     v.timeout = r.timeoutLo + 256 * r.timeoutHi;
     v.night = r.flags & 1;
     v.celsius = r.flags & 2;
@@ -113,7 +117,8 @@ bool save(const Values& v) {
     std::memcpy(r.location, v.location, std::strlen(v.location));
     nvs_handle_t handle;
     if (nvs_open(ns, NVS_READWRITE, &handle) != ESP_OK) return false;
-    bool ok = nvs_set_blob(handle, key, &r, sizeof r) == ESP_OK && nvs_commit(handle) == ESP_OK;
+    bool ok = nvs_set_blob(handle, key, &r, sizeof r) == ESP_OK &&
+        nvs_set_u8(handle,"range_set",1)==ESP_OK && nvs_commit(handle) == ESP_OK;
     nvs_close(handle);
     return ok;
 }
@@ -122,7 +127,9 @@ bool reset() {
     nvs_handle_t handle;
     if (nvs_open(ns, NVS_READWRITE, &handle) != ESP_OK) return false;
     esp_err_t rc = nvs_erase_key(handle, key);
-    bool ok = rc == ESP_ERR_NVS_NOT_FOUND || (rc == ESP_OK && nvs_commit(handle) == ESP_OK);
+    esp_err_t marker=nvs_erase_key(handle,"range_set");
+    bool ok = (rc==ESP_OK || rc==ESP_ERR_NVS_NOT_FOUND) &&
+        (marker==ESP_OK || marker==ESP_ERR_NVS_NOT_FOUND) && nvs_commit(handle)==ESP_OK;
     nvs_close(handle);
     return ok;
 }

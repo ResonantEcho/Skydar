@@ -7,12 +7,12 @@
 #endif
 
 namespace intro {
-constexpr unsigned duration=2200;
+constexpr unsigned duration=5200;
 inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.1";
+    return "1.0.0-rc.2";
 #endif
 }
 inline void draw(Canvas& c,unsigned ms) {

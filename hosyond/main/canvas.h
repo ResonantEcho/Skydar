@@ -12,12 +12,19 @@ struct Canvas {
     static uint16_t color(unsigned c) {
         return ((c>>8)&0xf800)|((c>>5)&0x7e0)|((c>>3)&31);
     }
+    bool night=false;
+    uint16_t ink(unsigned c) const {
+        if(!night) return color(c);
+        // Warm each drawing primitive before RGB565 packing, without a frame pass.
+        unsigned r=(c>>16)&255, g=(c>>8)&255, b=c&255;
+        return color(((r+(255-r)*g/510)<<16) | ((g*3/4)<<8) | (b/3));
+    }
     void box(int x,int y,int w,int h,unsigned c) {
         int right=std::min(800,x+w),bottom=std::min(480,y+h);
         x=std::max(x,0);
         if(right<=x) return;
         for(int j=std::max(0,y);j<bottom;j++)
-            std::fill_n(pixels+j*800+x,right-x,color(c));
+            std::fill_n(pixels+j*800+x,right-x,ink(c));
     }
     void line(int x,int y,int u,int v,unsigned c,int width) {
         int dx=std::abs(u-x),dy=-std::abs(v-y),err=dx+dy;
@@ -72,7 +79,7 @@ struct Canvas {
         return w;
     }
     void text(int x,int y,const char* s,int size,unsigned c) {
-        uint16_t fg=color(c);
+        uint16_t fg=ink(c);
         for(;*s;s++) {
             auto g=glyph(*s,size);
             for(int j=0,k=0;j<g.h;j++) for(int i=0;i<g.w;i++,k++) {
@@ -92,3 +99,4 @@ struct Canvas {
         text(x-width(s,size)/2,y,s,size,c);
     }
 };
+

@@ -23,8 +23,13 @@ bool setup=false,waitingSave=false;
 void nextSetup();
 const char *note="";
 
+const prefs::Values& displayValues() { return screen==Options ? edit : pref; }
+int brightness() {
+    const auto& v=displayValues();
+    return v.night ? std::max(5,v.brightness/6) : v.brightness;
+}
 void light() {
-    if(ready) prefs::backlight(asleep?0:(pref.night?std::min(20,pref.brightness):pref.brightness));
+    if(ready) prefs::backlight(asleep?0:brightness());
 }
 void apply() {
     ui.radar.f.rangeNm=pref.range;
@@ -63,7 +68,7 @@ void refreshData(int64_t clock) {
     }
     if(pref.metricWind) a.wind=int(std::lround(a.wind*1.609344));
 }
-void go(Screen s) { keys.clear(); screen=s; note=""; }
+void go(Screen s) { keys.clear(); screen=s; note=""; light(); }
 void networks() {
     go(Networks); page=0;
     if(!net::scan()) note="Scan busy. Try again.";
@@ -193,6 +198,9 @@ void drawSettings(Canvas& c) {
             c.text(26,y+16,fields[i],16,ice);
             for(int j=0;j<4 && options[i][j];j++) button(c,216+j*142,y,134,options[i][j],active[i]==j);
         }
+        char preview[64];
+        std::snprintf(preview,sizeof preview,"%s preview   /   %d%% backlight",edit.night?"Night":"Day",brightness());
+        c.text(26,433,preview,16,edit.night?gold:muted);
         button(c,545,418,230,"Save preferences",true);
     } else {
         bool save=screen==Save;
@@ -254,6 +262,7 @@ void tap(int x,int y) {
         constexpr int times[]={0,30,60,300};
         if(i==0) edit.brightness=(j+1)*25;
         if(i==1 && j<2) edit.night=j;
+        if(i<2) light();
         if(i==2) edit.timeout=times[j];
         if(i==3 && j<3) edit.range=25<<j;
         if(i==4 && j<2) edit.celsius=j;
@@ -294,7 +303,7 @@ extern "C" void release_touch(int x,int y,int u,int v) {
 }
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
-    Canvas c{pixels};
+    Canvas c{pixels,displayValues().night};
     if(showIntro && ms<intro::duration) {intro::draw(c,ms); return;}
     showIntro=false;
     net::read(radio);
