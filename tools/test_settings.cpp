@@ -133,9 +133,11 @@ int main(){
     tapAt(65,26);assert(screen==About);draw();
     tapAt(400,200);assert(screen==Home && ui.page==skydar::Radar);
     tapAt(490,325);assert(ui.page==skydar::Radar);
-    tapAt(600,298);assert(ui.page==skydar::Weather);
+    assert(frame_interval_us()==40000 && sky::sweep(1)>0 && sky::sweep(10000)==0);
+    tapAt(600,298);assert(ui.page==skydar::Radar);
+    tapAt(600,392);assert(ui.page==skydar::Weather);
     tapAt(45,440);assert(ui.page==skydar::Radar);
-    tapAt(612,350);assert(ui.page==skydar::Weather);
+    tapAt(612,445);assert(ui.page==skydar::Weather);
     tapAt(45,440);assert(ui.page==skydar::Radar);
     auto& m=live::mock;
     m.data=skydar::sample;
@@ -168,8 +170,8 @@ int main(){
     draw();tapAt(315,25);assert(showMap);
     assert(skydar::add(m.tracks,0,0,0,0.6,45,1,"TEST",2000,"abc123"));
     draw(); assert(ui.radar.f.count==0);
-    tapAt(530,411);assert(!ui.radar.f.count && !ui.radar.f.demo);
-    tapAt(640,411);assert(ui.radar.f.count==1);
+    tapAt(530,345);assert(!ui.radar.f.count && !ui.radar.f.demo);
+    tapAt(640,345);assert(ui.radar.f.count==1);
     assert(ui.page==skydar::Radar && screen==Home);
     tapAt(565,22);assert(screen==Traffic);
     tapAt(250,120);assert(screen==Home && ui.page==skydar::Radar && !std::strcmp(ui.radar.key,"abc123"));
@@ -212,7 +214,7 @@ int main(){
     tapAt(125,115);assert(screen==Traffic);
     m.tracks=original;
     release_touch(150,230,360,230);draw();assert(screen==Home && ui.page==skydar::Radar);
-    tapAt(550,320);assert(ui.page==skydar::Weather);
+    tapAt(550,420);assert(ui.page==skydar::Weather);
     tapAt(510,439);tapAt(710,439);tapAt(110,439);
     refreshData(m.fetched+301);assert(!ui.radar.f.count);
     refreshData(m.fetched+3601);assert(!ui.data.weatherTime && ui.data.airTime);
@@ -242,6 +244,9 @@ int main(){
     tapAt(300,123);assert(screen==Wifi);
     tapAt(650,355);assert(screen==Forget && net::persisted);
     tapAt(600,355);assert(!net::persisted && !personal);
+    go(Menu);tapAt(300,205);assert(screen==Locate);
+    tapAt(320,240);assert(screen==Home && !std::strcmp(prefs::current.location,live::autoLocation));
+    go(Menu);tapAt(300,205);tapAt(320,120);assert(screen==Location && !*keys.value);
     go(Menu);tapAt(300,350);assert(screen==Reset);
     tapAt(600,355);assert(screen==Wifi && personal && live::activePersonal);
 }

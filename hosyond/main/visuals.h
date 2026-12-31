@@ -38,7 +38,17 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24+Canvas::width("SKY",24),y-13,"DAR",24,aqua);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
+constexpr int rangeY=326, weatherY=392;
+inline float sweep(unsigned ms) {return float(ms%10000)*0.036f;}
+// Both S3 variants share these hit boxes. The P4 demo has its own layout.
+inline bool radarControls(skydar::Station& ui,int u,int v) {
+    if(ui.page!=skydar::Radar || u<480 || v<290) return false;
+    if(u>=498 && u<783 && v>=weatherY && v<weatherY+54) ui.page=skydar::Weather;
+    else if(v>=rangeY && v<rangeY+54) ui.radar.tap(u,392);
+    return true;
+}
+
+inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
@@ -150,24 +160,24 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,int angle,int temp,bool
         c.center(640,198,status?status:"Select an aircraft",status && Canvas::width(status,24)>288?18:24,ice);
         if(!status) c.center(640,235,"Tap a plane for flight details",16,muted);
     }
-    glass(c,498,297,285,54,12,0x3867a4,0x203e64,0x182e4c);
-    forecast_art::sun(c,529,324,10);
-    c.text(557,311,"Weather",24,ice);
+    glass(c,498,weatherY,285,54,12,0x3867a4,0x203e64,0x182e4c);
+    forecast_art::sun(c,529,weatherY+27,10);
+    c.text(557,weatherY+14,"Weather",24,ice);
     std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
-    if(temp!=-999) c.text(694,315,t,16,ice);
-    c.line(756,318,762,324,ice,2); c.line(762,324,756,330,ice,2);
-    c.text(501,365,"RADAR RANGE",16,muted);
+    if(temp!=-999) c.text(694,weatherY+18,t,16,ice);
+    c.line(756,weatherY+21,762,weatherY+27,ice,2); c.line(762,weatherY+27,756,weatherY+33,ice,2);
+    c.text(501,297,"RADAR RANGE",16,muted);
     for(int i=0;i<3;i++) {
         int x=500+96*i,range=25<<i;
         bool active=range==f.rangeNm;
-        glass(c,x,392,88,54,11,active?aqua:0x35485e,active?0x195354:0x203044,active?0x143b40:0x182330);
+        glass(c,x,rangeY,88,54,11,active?aqua:0x35485e,active?0x195354:0x203044,active?0x143b40:0x182330);
         std::snprintf(t,sizeof t,"%.1f mi",miles(range));
-        c.center(x+44,410,t,16,active?aqua:ice);
+        c.center(x+44,rangeY+18,t,16,active?aqua:ice);
     }
-    if(f.snapshot) c.center(640,451,personal?"https://adsb.fi/":"ADSB.lol / ODbL",16,muted);
+    if(f.snapshot) c.center(640,451,personal?"Personal":"ADSB.lol / ODbL",16,muted);
 }
 
-inline void draw(Canvas& c,const skydar::Station& s,int angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
+inline void draw(Canvas& c,const skydar::Station& s,float angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
     if(s.page==skydar::Radar) {radar(c,s.radar,angle,s.online && !s.data.weatherTime?-999:s.data.temp,metric,status,model,personal,map); return;}
     c.box(0,0,800,480,bg);
     brand(c,37,38);

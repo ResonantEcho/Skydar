@@ -53,6 +53,7 @@ void worker(void*) {
     char location[65]{};
     double lat=0,lon=0;
     bool synced=false;
+    char network[33]{};
     time_t lookup=0,radar=0,forecast=0;
     for(;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -69,6 +70,14 @@ void worker(void*) {
         if(!*location) continue;
         net::read(wifi);
         if(wifi.state!=net::Online) continue;
+        const bool automatic=!std::strcmp(location,autoLocation);
+        if(automatic && std::strcmp(network,wifi.ssid)) {
+            std::memcpy(network,wifi.ssid,sizeof network);
+            working={};
+            working.status="Finding IP location";
+            forecast=lookup=radar=0;
+            if(!publish(id)) continue;
+        }
         if(!synced) {
             esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
             synced=esp_netif_sntp_init(&config)==ESP_OK;
@@ -81,7 +90,7 @@ void worker(void*) {
             if(!publish(id)) continue;
             if(!resolve(location,lat,lon,working.city,sizeof working.city)) {
                 working.city[0]=0;
-                working.status="Check city or try ZIP";
+                working.status=automatic?"IP lookup unavailable":"Check city or try ZIP";
                 lookup=now+300;
                 publish(id);
                 continue;

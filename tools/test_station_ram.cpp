@@ -16,11 +16,11 @@ int main() {
     assert(!std::strcmp(ui.radar.key,t.identity));
     for(int i=0;i<3;i++){
         int x=540+i*96;
-        release_touch(x,420,x,420);
+        release_touch(x,345,x,345);
         draw(3000+i*1000);
         assert(ui.radar.f.rangeNm==(25<<i));
     }
-    release_touch(530,320,530,320);
+    release_touch(530,420,530,420);
     draw(6000); assert(ui.page==skydar::Weather);
     release_touch(500,225,120,220);
     draw(7000); assert(ui.page==skydar::Week);

@@ -53,6 +53,28 @@ bool safeJson(const char* text) {
 
 bool resolve(const char* input,double& lat,double& lon,char* city,size_t cap,bool localOnly) {
     if(!input || !city || cap<2 || strnlen(input,65)>64) return false;
+    if(!std::strcmp(input,autoLocation)) {
+        if(localOnly) return false;
+        char body[1536];
+        if(get("https://ipwho.is/?fields=success,latitude,longitude,city",body,sizeof body)!=200 ||
+           !safeJson(body)) return false;
+        std::unique_ptr<cJSON,decltype(&cJSON_Delete)> root(cJSON_ParseWithOpts(body,nullptr,true),cJSON_Delete);
+        if(!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root.get(),"success"))) return false;
+        auto x=cJSON_GetObjectItemCaseSensitive(root.get(),"latitude");
+        auto y=cJSON_GetObjectItemCaseSensitive(root.get(),"longitude");
+        if(!cJSON_IsNumber(x) || !cJSON_IsNumber(y) || !coords(x->valuedouble,y->valuedouble) ||
+           (x->valuedouble==0 && y->valuedouble==0)) return false;
+        const char* name=value(root.get(),"city");
+        bool ascii=*name;
+        for(const char* p=name;*p;p++) if(*p<32 || *p>126) ascii=false;
+        char label[48];
+        if(ascii) std::snprintf(label,sizeof label,"IP: %.24s",name);
+        else std::snprintf(label,sizeof label,"IP: %.2f, %.2f",x->valuedouble,y->valuedouble);
+        if(std::strlen(label)>=cap) return false;
+        lat=x->valuedouble; lon=y->valuedouble;
+        std::strcpy(city,label);
+        return true;
+    }
     char local[65];
     std::strcpy(local,input);
     char* term=trim(local);

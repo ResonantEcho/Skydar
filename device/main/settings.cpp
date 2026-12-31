@@ -11,7 +11,7 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Traffic, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Locate, Options, Forget, Reset, Save };
 Screen screen=Home;
 bool personal=live::defaultPersonal;
 skydar::Station ui;
@@ -101,7 +101,7 @@ void keyTap(int x,int y) {
         return;
     }
     if(screen==Location) {
-        if(!prefs::validLocation(keys.value)) {note="Enter a city, ZIP or latitude,longitude";return;}
+        if(!std::strcmp(keys.value,live::autoLocation) || !prefs::validLocation(keys.value)) {note="Enter a city, ZIP or latitude,longitude";return;}
         auto temp=pref;
         std::snprintf(temp.location,sizeof temp.location,"%s",keys.value);
         if(!prefs::save(temp)){note="Could not save"; return;}
@@ -145,6 +145,17 @@ void drawSettings(Canvas& c) {
         if(*note){c.round(175,126,450,25,8,0x572739); c.center(400,129,note,16,ice);}
         return;
     }
+    if(screen==Locate) {
+        header(c,"Radar center");
+        button(c,24,102,752,"Manual   /   City, ZIP or coordinates",std::strcmp(pref.location,live::autoLocation)!=0);
+        c.text(36,166,"Best for a fixed location. Coordinates give the most precise center.",16,muted);
+        button(c,24,217,752,"Use approximate IP location",!std::strcmp(pref.location,live::autoLocation));
+        c.text(36,284,"Replaces the saved center for radar and weather.",18,gold);
+        c.text(36,325,"ipwho.is estimates your location from your public IP on startup",16,ice);
+        c.text(36,352,"and Wi-Fi network changes. Wi-Fi names and passwords stay local.",16,ice);
+        c.text(36,405,"Cellular networks and VPNs may place you in another city.",16,gold);
+        return;
+    }
     if(screen==Menu) {
         header(c,"Settings");
         const char* labels[]={"Wi-Fi","Location","Display and units","System reset"};
@@ -158,7 +169,7 @@ void drawSettings(Canvas& c) {
             c.text(737,y+19,">",24,aqua);
         }
         button(c,20,407,310,"Aircraft data source",true);
-        c.text(350,425,personal?"https://adsb.fi/   /   Personal":"ADSB.lol   /   Standard",16,ice);
+        c.text(350,425,personal?"adsb.fi   /   Personal":"ADSB.lol   /   Standard",16,ice);
     } else if(screen==Sources) {
         header(c,"Aircraft data source");
         button(c,24,100,750,"Standard   /   ADSB.lol   /   3 minutes",!personal);
@@ -240,12 +251,23 @@ void tap(int x,int y) {
     }
     if(screen==Menu) {
         if(inside(x,y,20,98,760,66)) go(Wifi);
-        if(inside(x,y,20,174,760,66)) {
-            go(Location); keys.begin("City, ZIP or latitude,longitude",pref.location,64,false);
-        }
+        if(inside(x,y,20,174,760,66)) go(Locate);
         if(inside(x,y,20,250,760,66)) {edit=pref;go(Options);}
         if(inside(x,y,20,326,760,66)) go(Reset);
         if(inside(x,y,20,407,310)) go(Sources);
+    } else if(screen==Locate) {
+        if(inside(x,y,24,102,752)) {
+            go(Location);
+            keys.begin("City, ZIP or latitude,longitude",std::strcmp(pref.location,live::autoLocation)?pref.location:"",64,false);
+        } else if(inside(x,y,24,217,752)) {
+            auto temp=pref;
+            std::strcpy(temp.location,live::autoLocation);
+            if(!prefs::save(temp)){note="Could not save";return;}
+            pref=temp;
+            live::change(pref.location);
+            ui.page=skydar::Radar;
+            go(Home);
+        }
     } else if(screen==Sources) {
         if(inside(x,y,24,100,750) || inside(x,y,24,215,750)) {
             personal=y>=215;
@@ -358,10 +380,11 @@ extern "C" void release_touch(int x,int y,int u,int v) {
             trafficPage=selected<0?0:selected/board::rows;
             go(Traffic);
         } else if(click && u>=737 && v<58) go(Menu);
-        else if(click && ui.page==skydar::Radar && u>=480 && v>=297 && v<351) {
-            if(inside(u,v,498,297,285,54)) ui.page=skydar::Weather;
-        } else ui.release(x,y,u,v);
+        else if(!click || !sky::radarControls(ui,u,v)) ui.release(x,y,u,v);
     } else if(click) tap(u,v);
+}
+extern "C" unsigned frame_interval_us() {
+    return screen==Home && ui.page==skydar::Radar && !asleep && !showIntro ? 40000u : 150000u;
 }
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
@@ -387,7 +410,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     if(screen==Specs && reference) {specs::draw(c,*reference);return;}
     if(screen==Spotlight) {
         refreshData(std::time(nullptr));
-        spotlight::draw(c,ui.radar,personal?"https://adsb.fi/":"ADSB.lol / ODbL",radio.state==net::Online);
+        spotlight::draw(c,ui.radar,personal?"Personal":"ADSB.lol / ODbL",radio.state==net::Online);
         return;
     }
     if(screen==Home || screen==Traffic) {
@@ -407,7 +430,13 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         int selected=ui.page==skydar::Radar?skydar::hdSelected(ui.radar.f,ui.radar.key):-1;
         const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         valley::Center center{feed.lat,feed.lon};
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
+        sky::draw(c,ui,sky::sweep(ms),pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
+        if(ui.page==skydar::Radar && !std::strcmp(pref.location,live::autoLocation)) {
+            char estimate[48];
+            std::snprintf(estimate,sizeof estimate,"%s",*feed.city?feed.city:"IP estimate");
+            while(*estimate && Canvas::width(estimate,16)>152) estimate[std::strlen(estimate)-1]=0;
+            c.text(780-Canvas::width(estimate,16),297,estimate,16,gold);
+        }
         if(ui.page==skydar::Radar && center.covered()) {
             bool active=showMap && valley::layer.mask;
             glass(c,273,7,84,38,10,active?aqua:muted);

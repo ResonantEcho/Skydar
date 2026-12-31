@@ -91,7 +91,14 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
     while (esp_timer_get_time() < end) {
         delay_ms(10);
         int64_t now=esp_timer_get_time();
-        if(now>=next && present((unsigned)((now-start)/1000))) next=now+150000;
+        if(now>=next && present((unsigned)((now-start)/1000))) {
+#ifdef SKYDAR_DEVICE
+            extern unsigned frame_interval_us(void);
+            next=now+frame_interval_us();
+#else
+            next=now+150000;
+#endif
+        }
         if(now<retry) continue;
         uint8_t data[6];
         rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 100);

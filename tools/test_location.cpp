@@ -23,7 +23,16 @@ int main() {
     assert(resolve(" 37.64, -121.0 "));
     assert(lat==37.64 && lon==-121 && !std::strcmp(city,"37.6400, -121.0000"));
     assert(!resolve("91,0") && !resolve("0,181") && !resolve("nan,1") && !resolve("1,") && !resolve(""));
+    assert(!live::resolve(live::autoLocation,lat,lon,city,sizeof city,true));
     assert(!calls);
+    result=R"({"success":true,"city":"Escalon","latitude":37.79,"longitude":-121})";
+    assert(resolve(live::autoLocation) && lat==37.79 && lon==-121 && !std::strcmp(city,"IP: Escalon"));
+    assert(request=="https://ipwho.is/?fields=success,latitude,longitude,city");
+    for(auto invalid:{R"({"success":false})",R"({"success":true,"latitude":100,"longitude":-121})",
+                      R"({"success":true,"latitude":0,"longitude":0})","{}","[]","bad"}) {
+        result=invalid;
+        assert(!resolve(live::autoLocation) && lat==37.79 && lon==-121);
+    }
     const std::string ca=R"({"name":"Modesto","country_code":"US","admin1":"California","latitude":37.6,"longitude":-121,"postcodes":["95358"]})";
     const std::string il=R"({"name":"Modesto","country_code":"US","admin1":"Illinois","latitude":39.5,"longitude":-89.9})";
     result=R"({"results":[)"+ca+"]}";

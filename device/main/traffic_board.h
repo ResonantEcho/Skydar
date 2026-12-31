@@ -1,7 +1,7 @@
 #pragma once
 #include "canvas.h"
 #include "station.h"
-#include "visuals.h"
+#include "specs.h"
 
 namespace board {
 constexpr int rows=6, top=96, height=53;
@@ -32,9 +32,8 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         c.text(782-c.width(buf,17),21,buf,17,online && f.snapshotAge<=180?aqua:gold);
     }
     glass(c,10,62,780,352,13,0x35485e,0x1b293b,0x111d2b);
-    constexpr int type=246, alt=364, speed=494, dist=614, track=698;
-    c.text(60,70,"FLIGHT",16,muted);
-    c.center(type,70,"TYPE",16,muted);
+    constexpr int alt=364, speed=494, dist=614, track=698;
+    c.text(60,70,"FLIGHT  /  AIRCRAFT",16,muted);
     c.center(alt,70,"ALT (FT)",16,muted);
     c.center(speed,70,"GS (MPH)",16,muted);
     c.center(dist,70,"MI",16,muted);
@@ -54,9 +53,8 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         }
         if(a.military) c.circle(35,y+26,19,gold,2);
         plane(c,35,y+26,a.heading,a.ageSec>180?coral:on?gold:0x76b9f8);
-        // Up to 11 characters at 13 px advance, leaving 17 px before the type column.
-        c.text(60,y+14,a.callsign,21,ice);
-        c.center(type,y+14,*a.typeCode?a.typeCode:"N/A",21,ice);
+        c.text(60,y+3,a.callsign,21,on?gold:ice);
+        c.text(60,y+28,specs::nameFor(a.typeCode),16,on?ice:muted);
         auto badge=[&](int x,unsigned line,unsigned fill){
             glass(c,x-55,y+9,110,34,8,on?0xb37c30:line,on?0x51391e:fill,on?0x362a1c:0x162436);
             c.center(x,y+14,buf,21,ice);
@@ -88,6 +86,6 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         std::snprintf(buf,sizeof buf,"Tap a flight for radar    /    Page %d of %d",page+1,lastPage(f.count)+1);
         c.center(400,424,buf,16,ice);
     }
-    c.center(400,450,personal?"https://adsb.fi/":"ADSB.lol / ODbL",16,muted);
+    c.center(400,450,personal?"Personal":"ADSB.lol / ODbL",16,muted);
 }
 }
