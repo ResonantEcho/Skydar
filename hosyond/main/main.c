@@ -1,11 +1,13 @@
 // Shared Hosyond station driver. Device mode runs until reset.
 #include <stdbool.h>
 #ifdef SKYDAR_DEVICE
+#include <stdatomic.h>
+static atomic_uint touch_errors;
 void device_init(void);
 void display_ready(void);
 unsigned frame_interval_us(void);
 unsigned radar_repeats(void);
-void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated);
+void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated,unsigned errors,bool separate);
 #ifndef SKYDAR_PERF
 #define SKYDAR_PERF 0
 #endif
@@ -108,40 +110,114 @@ static void reset_touch(void) {
     printf("SKYDAR released RST=%d INT=%d\n", gpio_get_level(38), gpio_get_level(18));
 }
 
+typedef struct {
+    i2c_master_bus_handle_t bus;
+    i2c_master_dev_handle_t dev;
+    bool down,cancel;
+    int x,y,u,v;
+    unsigned failures;
+    int64_t retry;
+} Touch;
+typedef struct { int x,y,u,v; int64_t at; } Gesture;
+
+static bool poll_touch(Touch *t,int64_t now,Gesture *out) {
+    if(now<t->retry) return false;
+    const uint8_t reg[]={0x81,0x4e}, clear[]={0x81,0x4e,0};
+    uint8_t data[6];
+    esp_err_t rc=i2c_master_transmit_receive(t->dev,reg,sizeof reg,data,sizeof data,100);
+    if(rc==ESP_OK && (data[0]&0x80))
+        rc=i2c_master_transmit(t->dev,clear,sizeof clear,100);
+    if(rc!=ESP_OK) {
+#ifdef SKYDAR_DEVICE
+        atomic_fetch_add_explicit(&touch_errors,1,memory_order_relaxed);
+#endif
+        t->down=false;
+        t->cancel=true;
+        if(++t->failures==3) {
+            i2c_master_bus_reset(t->bus);
+            reset_touch();
+            t->failures=0;
+        }
+        t->retry=esp_timer_get_time()+100000;
+        return false;
+    }
+    t->failures=0;
+    if(!(data[0]&0x80)) return false;
+    unsigned count=data[0]&15;
+    if(!count) {
+        bool deliver=t->down && !t->cancel;
+        t->down=t->cancel=false;
+        if(deliver) *out=(Gesture){t->x,t->y,t->u,t->v,esp_timer_get_time()};
+        return deliver;
+    }
+    if(count!=1 || t->cancel) { t->cancel=true; return false; }
+    t->u=le16(data+2); t->v=le16(data+4);
+    if(t->u>=800 || t->v>=480) { t->cancel=true; return false; }
+    if(!t->down) { t->x=t->u; t->y=t->v; t->down=true; }
+    return false;
+}
+
+#ifdef SKYDAR_DEVICE
+#include "freertos/queue.h"
+static QueueHandle_t releases;
+void panel_wake(void);
+void panel_wait(void);
+static void touch_worker(void *arg) {
+    Touch *t=arg;
+    for(;;) {
+        Gesture g;
+        if(poll_touch(t,esp_timer_get_time(),&g) && xQueueSend(releases,&g,0)==pdTRUE)
+            panel_wake();
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+static bool take_release(Gesture *g) {
+    while(xQueueReceive(releases,g,0)==pdTRUE) {
+        if(esp_timer_get_time()-g->at<=250000) return true;
+    }
+    return false;
+}
+#endif
+
 static esp_err_t track(i2c_master_bus_handle_t bus) {
     i2c_device_config_t cfg = {.dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = 0x5d, .scl_speed_hz = 100000};
     i2c_master_dev_handle_t dev;
     esp_err_t rc = i2c_master_bus_add_device(bus, &cfg, &dev);
     if (rc != ESP_OK) return rc;
-    const uint8_t reg[] = {0x81, 0x4e};
-    const uint8_t clear[] = {0x81, 0x4e, 0};
-    bool down = false;
-    int x=0,y=0,u=0,v=0;
-    int64_t start = esp_timer_get_time(), next=start;
+    static Touch touch;
+    touch=(Touch){.bus=bus,.dev=dev};
+    int64_t start=esp_timer_get_time(), next=start;
 #ifdef SKYDAR_DEVICE
+    releases=xQueueCreate(4,sizeof(Gesture));
+    bool separate=releases && xTaskCreatePinnedToCore(touch_worker,"gt911",4096,&touch,5,NULL,0)==pdPASS;
+    if(!separate) puts("SKYDAR touch fallback");
+    int64_t poll_at=0;
     const int64_t end=INT64_MAX;
 #else
     const int64_t end=start+180000000;
 #endif
-    bool cancel=false;
-    unsigned failures=0;
-    int64_t retry=0;
-    while (esp_timer_get_time() < end) {
+    while(esp_timer_get_time()<end) {
+        Gesture g;
 #ifdef SKYDAR_DEVICE
-        // Keep touch polling independent of LCD buffer availability.
-        static int64_t poll_at;
-        delay_ms(2);
+        bool released=false;
+        if(separate) released=take_release(&g);
+        else if(esp_timer_get_time()>=poll_at) {
+            released=poll_touch(&touch,esp_timer_get_time(),&g);
+            poll_at=esp_timer_get_time()+10000;
+        }
 #else
         delay_ms(10);
+        bool released=poll_touch(&touch,esp_timer_get_time(),&g);
 #endif
+        if(released) { release_touch(g.x,g.y,g.u,g.v); next=0; }
         int64_t now=esp_timer_get_time();
         if(now>=next && present((unsigned)((now-start)/1000))) {
 #ifdef SKYDAR_DEVICE
             unsigned interval=frame_interval_us();
-            // The LCD releases the next radar buffer at the scan boundary.
             next=interval==25000 ? now : now+interval;
-            radar_sample(interval==25000,(unsigned)now,(unsigned)esp_timer_get_time(),radar_repeats());
+            radar_sample(interval==25000,(unsigned)now,(unsigned)esp_timer_get_time(),radar_repeats(),
+                         atomic_load_explicit(&touch_errors,memory_order_relaxed),separate);
 #if SKYDAR_PERF
             radar_perf(now,esp_timer_get_time(),interval);
 #endif
@@ -150,38 +226,9 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
 #endif
         }
 #ifdef SKYDAR_DEVICE
-        if(now<poll_at) continue;
-        poll_at=now+10000;
+        if(separate) panel_wait();
+        else delay_ms(2);
 #endif
-        if(now<retry) continue;
-        uint8_t data[6];
-        rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 100);
-        if (rc==ESP_OK && (data[0]&0x80))
-            rc=i2c_master_transmit(dev,clear,sizeof clear,100);
-        if (rc!=ESP_OK) {
-            // Drop interrupted gestures. Display refresh continues between retries.
-            down=false;
-            cancel=true;
-            if (++failures==3) {
-                i2c_master_bus_reset(bus);
-                reset_touch();
-                failures=0;
-            }
-            retry=esp_timer_get_time()+100000;
-            continue;
-        }
-        failures=0;
-        if (!(data[0] & 0x80)) continue;
-        unsigned count = data[0] & 15;
-        if (count==0) {
-            if(down && !cancel) {release_touch(x,y,u,v); next=0;}
-            down=false;
-            cancel=false;
-        } else if(count==1 && !cancel) {
-            u=le16(data+2); v=le16(data+4);
-            if(u>=800 || v>=480) {cancel=true; continue;}
-            if(!down) {x=u; y=v; down=true;}
-        } else cancel=true;
     }
     return ESP_OK;
 }

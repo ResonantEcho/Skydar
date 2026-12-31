@@ -44,8 +44,8 @@ class TouchRecovery(unittest.TestCase):
     def test_read_and_ack_faults(self):
         driver = (Path(__file__).resolve().parents[1] / "hosyond/main/main.c").read_text()
         # The time-limited RAM build exercises the same loop as the flash build.
-        functions = []
-        for signature in ("static unsigned le16(", "static esp_err_t track("):
+        functions = [driver[driver.index("typedef struct {"):driver.index("static bool poll_touch(")]]
+        for signature in ("static unsigned le16(", "static bool poll_touch(", "static esp_err_t track("):
             start = driver.index(signature)
             functions.append(driver[start:driver.index("\n}", start)+2])
         with tempfile.TemporaryDirectory() as tmp:

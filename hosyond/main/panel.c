@@ -11,6 +11,16 @@ static uint16_t *buffers[2];
 static atomic_int pending = -1;
 static int active;
 #ifdef SKYDAR_DEVICE
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+static SemaphoreHandle_t wake;
+void panel_wake(void) {
+    if(wake) xSemaphoreGive(wake);
+}
+void panel_wait(void) {
+    if(wake) xSemaphoreTake(wake,pdMS_TO_TICKS(30));
+    else vTaskDelay(pdMS_TO_TICKS(2));
+}
 static atomic_uint repeats;
 unsigned radar_repeats(void) {
     return atomic_load_explicit(&repeats,memory_order_relaxed);
@@ -29,21 +39,33 @@ bool present(unsigned ms) {
 }
 
 static bool fill(esp_lcd_panel_handle_t panel, void *dst, int pos, int bytes, void *ctx) {
+    bool yield=false;
     if (!pos) {
         int next = atomic_load_explicit(&pending,memory_order_acquire);
         if (next>=0) {
             active = next;
             atomic_store_explicit(&pending,-1,memory_order_release);
+#ifdef SKYDAR_DEVICE
+            // A published frame is only possible after panel startup.
+            if(wake) {
+                BaseType_t higher=pdFALSE;
+                xSemaphoreGiveFromISR(wake,&higher);
+                yield=higher==pdTRUE;
+            }
+#endif
         }
 #ifdef SKYDAR_DEVICE
         else atomic_fetch_add_explicit(&repeats,1,memory_order_relaxed);
 #endif
     }
     memcpy(dst,buffers[active]+pos,bytes);
-    return false;
+    return yield;
 }
 
 esp_err_t start_rgb(void) {
+#ifdef SKYDAR_DEVICE
+    wake=xSemaphoreCreateBinary();
+#endif
     for (int i=0;i<2;i++) {
         buffers[i]=heap_caps_malloc(WIDTH*HEIGHT*sizeof(uint16_t),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
         if (!buffers[i]) return ESP_ERR_NO_MEM;

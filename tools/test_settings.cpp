@@ -60,7 +60,9 @@ int main(){
         meter.sample(true,1,2,0);
         meter.sample(true,3,0xfffffff0u,0xffffffffu);
         meter.path=timing::Update;
-        meter.sample(true,8,20,1);
+        meter.sample(true,8,20,1,3,1234);
+        assert(meter.last.fresh && meter.last.gapRepeats==2 && meter.last.errors==3);
+        assert(meter.last.worst==timing::Update && meter.last.render==12);
         assert(meter.last.frames==1 && meter.last.repeats==2 && meter.last.gap==36);
         assert(meter.last.peaks[timing::Update]==12);
         meter.sample(false,25,26,50);

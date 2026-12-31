@@ -414,8 +414,9 @@ extern "C" void release_touch(int x,int y,int u,int v) {
 extern "C" unsigned frame_interval_us() {
     return screen==Home && ui.page==skydar::Radar && !asleep && !showIntro ? 25000u : 150000u;
 }
-extern "C" void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated) {
-    timing::meter.sample(radar,start,end,repeated);
+extern "C" void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated,unsigned errors,bool separate) {
+    timing::meter.separate=separate;
+    timing::meter.sample(radar,start,end,repeated,errors,feed.fetched);
 }
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
