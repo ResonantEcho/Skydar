@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · S3 experiment
+
+The active test is [RC17 on experimental/lvgl-s3](LVGL.md). Main retains RC16. Verify frame timing and touch on the physical device before further UI migration. Keep the radar renderer independent of LVGL and provider requests.
+
 ## December 30, 2026 · Current scope
 
 The Hosyond 5-inch S3 is the active RC10 test platform. The December 24 hardware record names the Elecrow CrowPanel Advance 5-inch P4, while the subsequent memory comparison used the Waveshare 4.3-inch P4. Preserve both P4 build targets. Confirm the exact module and revision before any board-specific port, purchase or flash. Neither P4 demo is the S3 release.

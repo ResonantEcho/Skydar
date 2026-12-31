@@ -1,6 +1,10 @@
-# Skydar 1.0.0-rc.16 • Hosyond 5-inch
+# Skydar 1.0.0-rc.17 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC17 experimental S3 build
+
+Map On matches Legend and Traffic matches Weather. Altitude is violet, Distance is blue, Ground speed and the active range are teal. The LCD paces the sweep. Age-only updates usually reuse the radar scene. The main Settings rows use LVGL. See [performance, verification and hardware follow-up](LVGL.md). RC16 remains on main.
 
 ## RC16 radar legend and motion
 
@@ -42,7 +46,7 @@ In Standard, a saved request deadline after restart or location change displays 
 
 ## Free hosted feeds
 
-Settings > Aircraft data source selects a single source. RC16 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
+Settings > Aircraft data source selects a single source. RC17 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
 
 ## Recovery and display
 
@@ -77,19 +81,19 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 
 ## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14 or RC15 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc16.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc17.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc16
+cd ~/Downloads/skydar-hosyond-rc17
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-210 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14 or RC15 app. They save the verified app beside factory.bin. Use the new RC16 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14, RC15 or RC16 app. They save the verified app beside factory.bin. Use the new RC17 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc16/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc17/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
 ```
 
 ## First boot
