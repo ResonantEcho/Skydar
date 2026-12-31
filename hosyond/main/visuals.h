@@ -85,46 +85,87 @@ inline void positionAge(Canvas& c,const skydar::Frame& f,int selected) {
     c.center(640,267,t,16,p.ageSec>180?coral:muted);
 }
 
-inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
+inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr,Overlay* overlay=nullptr,bool partial=false,bool cards=false) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
     char t[40];
-    c.box(0,0,800,480,bg);
-    glass(c,2,2,476,476,18,0x255064,0x112537,0x0e1b2a);
-    c.disk(240,240,216,0x133346);
-    c.circle(240,240,216,0x1f425e,1);
-    // Paint each annulus once, keeping PSRAM bandwidth available for LCD scanout.
-    for(int y=-210;y<=210;y++) {
-        int last=-1;
-        for(int r=((std::abs(y)+6)/7)*7;r<=210;r+=7) {
-            int edge=int(std::sqrt(float(r*r-y*y)));
-            unsigned ink=Canvas::mix(0x104151,0x0d2030,r,210);
-            c.box(240+last+1,240+y,edge-last,1,ink);
-            c.box(240-edge,240+y,edge-last,1,ink);
-            last=edge;
+    if(!partial) {
+        c.box(0,0,800,480,bg);
+        glass(c,2,2,476,476,18,0x255064,0x112537,0x0e1b2a);
+        c.disk(240,240,216,0x133346);
+        c.circle(240,240,216,0x1f425e,1);
+        // Paint each annulus once, keeping PSRAM bandwidth available for LCD scanout.
+        for(int y=-210;y<=210;y++) {
+            int last=-1;
+            for(int r=((std::abs(y)+6)/7)*7;r<=210;r+=7) {
+                int edge=int(std::sqrt(float(r*r-y*y)));
+                unsigned ink=Canvas::mix(0x104151,0x0d2030,r,210);
+                c.box(240+last+1,240+y,edge-last,1,ink);
+                c.box(240-edge,240+y,edge-last,1,ink);
+                last=edge;
+            }
+        }
+        if(angle>=0) {
+        // Fading sweep sector, drawn beneath the reticle and target symbols.
+        for(int i=0;i<=160;i++){
+            float a=(angle-40+i*0.25f)*rad;
+            c.line(240,240,240+209*std::sin(a),240-209*std::cos(a),
+                   Canvas::mix(0x102b3b,0x158478,i,160),2);
+        }
+        }
+        for(int r:{70,140,210}) c.circle(240,240,r,r==210?0x45969e:0x285968,1);
+        for(int n=0;n<360;n+=5) {
+            float dx=std::sin(n*rad),dy=-std::cos(n*rad);
+            if(n%45==0) for(int j=10;j<202;j+=8)
+                c.line(240+j*dx,240+j*dy,240+(j+3)*dx,240+(j+3)*dy,0x326372,1);
+            int v=n%30?205:199;
+            c.line(240+v*dx,240+v*dy,240+210*dx,240+210*dy,n%30?0x368698:0x82dded,2);
+        }
+        if(map) valley::layer.terrain(c,*map,f.rangeNm);
+        glass(c,483,2,315,476,16,0x384e63,0x19283b,0x111d2c);
+        c.text(503,16,"AIRCRAFT",16,0x83c9ff);
+        // Paired destinations share a baseline and the same icon/label rhythm.
+        if(f.snapshot) {
+            destination(c,trafficX);
+            for(int row=0;row<3;row++) {
+                int y=weatherY+21+row*9;
+                c.disk(trafficX+14,y,2,0x94cfff);
+                c.round(trafficX+20,y-1,16,3,1,0x94cfff);
+            }
+            c.text(trafficX+46,weatherY+9,"Traffic",18,ice);
+        }
+        destination(c,weatherX);
+        forecast_art::sun(c,weatherX+23,weatherY+30,9);
+        c.text(weatherX+44,weatherY+9,"Weather",18,ice);
+        std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
+        c.text(weatherX+44,weatherY+32,temp==-999?"Forecast":t,16,0x94cfff);
+        c.text(501,297,"RADAR RANGE",16,muted);
+        for(int i=0;i<3;i++) {
+            int x=500+96*i,range=25<<i;
+            bool active=range==f.rangeNm;
+            glass(c,x,rangeY,88,54,11,active?aqua:0x35485e,active?0x195354:0x203044,active?0x143b40:0x182330);
+            std::snprintf(t,sizeof t,"%.1f mi",miles(range));
+            c.center(x+44,rangeY+18,t,16,active?aqua:ice);
+        }
+        if(f.snapshot) c.center(640,451,personal?"Personal":"ADSB.lol / ODbL",16,muted);
+    }
+    if(selected>=0 && !cards) {
+        glass(c,498,44,285,51,12,0x396384,0x213d59,0x162c42);
+        const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
+        for(int i=0;i<4;i++) {
+            int x=498+i%2*146,y=100+i/2*81;
+            constexpr unsigned accents[]={0xd5baff,0x59e6c4,0x73baff,0xffbf6d};
+            constexpr unsigned tops[]={0x432d67,0x123f43,0x193b60,0x443229};
+            glass(c,x,y,139,75,11,Canvas::mix(tops[i],accents[i],1,4),tops[i],0x152435);
+            c.text(x+11,y+10,labels[i],16,accents[i]);
         }
     }
-    if(angle>=0) {
-    // Fading sweep sector, drawn beneath the reticle and target symbols.
-    for(int i=0;i<=160;i++){
-        float a=(angle-40+i*0.25f)*rad;
-        c.line(240,240,240+209*std::sin(a),240-209*std::cos(a),
-               Canvas::mix(0x102b3b,0x158478,i,160),2);
-    }
-    }
-    for(int r:{70,140,210}) c.circle(240,240,r,r==210?0x45969e:0x285968,1);
-    for(int n=0;n<360;n+=5) {
-        float dx=std::sin(n*rad),dy=-std::cos(n*rad);
-        if(n%45==0) for(int j=10;j<202;j+=8)
-            c.line(240+j*dx,240+j*dy,240+(j+3)*dx,240+(j+3)*dy,0x326372,1);
-        int v=n%30?205:199;
-        c.line(240+v*dx,240+v*dy,240+210*dx,240+210*dy,n%30?0x368698:0x82dded,2);
-    }
+    c.overlay=overlay;
     if(map && selected>=0) {
         const auto& p=f.targets[selected];
         int span=Canvas::width(p.callsign,16)+40;
-        valley::layer.paint(c,*map,f.rangeNm,p.x-(p.x>=240?span:24),p.x+(p.x>=240?24:span),p.y);
-    } else if(map) valley::layer.paint(c,*map,f.rangeNm);
+        valley::layer.paint(c,*map,f.rangeNm,p.x-(p.x>=240?span:24),p.x+(p.x>=240?24:span),p.y,true);
+    } else if(map) valley::layer.paint(c,*map,f.rangeNm,0,0,-100,true);
     if(angle>=0) c.line(240,240,240+208*std::sin(angle*rad),240-208*std::cos(angle*rad),0x67ffe2,2);
     c.disk(240,240,9,0x19887c); c.disk(240,240,5,ice);
     c.center(240,4,"N",16,aqua); c.center(240,457,"S",16,muted);
@@ -169,8 +210,6 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         c.center(423,435,"Legend",16,ice);
     }
 
-    glass(c,483,2,315,476,16,0x384e63,0x19283b,0x111d2c);
-    c.text(503,16,"AIRCRAFT",16,0x83c9ff);
     if(selected>=0 && f.targets[selected].military) {
         c.round(598,11,55,27,8,0x543b20);
         c.center(625,15,"MIL",16,0xffc564);
@@ -178,7 +217,6 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
     if(!f.snapshot) c.text(698,16,"DEMO",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
-        glass(c,498,44,285,51,12,0x396384,0x213d59,0x162c42);
         c.text(507,47,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,ice);
         c.text(507,65,p.callsign,Canvas::width(p.callsign,24)>159?18:24,gold);
         if(f.snapshot) {
@@ -186,14 +224,9 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
             c.line(762,68,768,74,aqua,2); c.line(768,74,762,80,aqua,2);
         }
 
-        const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
         const char* compass[]={"N","NE","E","SE","S","SW","W","NW"};
         for(int i=0;i<4;i++) {
             int x=498+i%2*146,y=100+i/2*81;
-            constexpr unsigned accents[]={0xd5baff,0x59e6c4,0x73baff,0xffbf6d};
-            constexpr unsigned tops[]={0x432d67,0x123f43,0x193b60,0x443229};
-            glass(c,x,y,139,75,11,Canvas::mix(tops[i],accents[i],1,4),tops[i],0x152435);
-            c.text(x+11,y+10,labels[i],16,accents[i]);
             if(i==0) {
                 if(p.altitudeFt>=1000) std::snprintf(t,sizeof t,"%d,%03d ft",p.altitudeFt/1000,p.altitudeFt%1000);
                 else std::snprintf(t,sizeof t,"%d ft",p.altitudeFt);
@@ -217,32 +250,10 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         c.center(640,198,status?status:"Select an aircraft",status && Canvas::width(status,24)>288?18:24,ice);
         if(!status) c.center(640,235,"Tap a plane for flight details",16,muted);
     }
-    // Paired destinations share a baseline and the same icon/label rhythm.
     if(f.snapshot) {
-        destination(c,trafficX);
-        for(int row=0;row<3;row++) {
-            int y=weatherY+21+row*9;
-            c.disk(trafficX+14,y,2,0x94cfff);
-            c.round(trafficX+20,y-1,16,3,1,0x94cfff);
-        }
-        c.text(trafficX+46,weatherY+9,"Traffic",18,ice);
         std::snprintf(t,sizeof t,"%d %s",f.count,f.count==1?"track":"tracks");
         c.text(trafficX+46,weatherY+32,t,16,0x94cfff);
     }
-    destination(c,weatherX);
-    forecast_art::sun(c,weatherX+23,weatherY+30,9);
-    c.text(weatherX+44,weatherY+9,"Weather",18,ice);
-    std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
-    c.text(weatherX+44,weatherY+32,temp==-999?"Forecast":t,16,0x94cfff);
-    c.text(501,297,"RADAR RANGE",16,muted);
-    for(int i=0;i<3;i++) {
-        int x=500+96*i,range=25<<i;
-        bool active=range==f.rangeNm;
-        glass(c,x,rangeY,88,54,11,active?aqua:0x35485e,active?0x195354:0x203044,active?0x143b40:0x182330);
-        std::snprintf(t,sizeof t,"%.1f mi",miles(range));
-        c.center(x+44,rangeY+18,t,16,active?aqua:ice);
-    }
-    if(f.snapshot) c.center(640,451,personal?"Personal":"ADSB.lol / ODbL",16,muted);
 }
 
 inline void draw(Canvas& c,const skydar::Station& s,float angle,bool metric=false,bool wind=false,const char* status=nullptr,unsigned ms=0,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {

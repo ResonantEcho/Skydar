@@ -132,6 +132,37 @@ int main() {
             if(std::time(nullptr)!=clock) { --i; continue; }
             check(!std::memcmp(expected,pixels,sizeof expected),"cached frame differs");
         }
+        int partialFrames=0, peakTiles=0;
+        for(int i=0;i<240;i++) {
+            auto* pixels=buffers[i%2];
+            auto& cache=motion::frame(pixels);
+            unsigned ms=30000+i*26;
+            pref.night=i>=120;
+            showMap=i%80<50;
+            fresh();
+            auto& feed=live::sampleFeed;
+            feed.tracks.count=12-i%4;
+            for(int j=0;j<12;j++) {
+                auto& target=feed.tracks.targets[j];
+                target.x=210+(i*3+j*7)%60;
+                target.y=210+(i+j*13)%60;
+                target.military=(i+j)%3==0;
+                target.ageSec=i%11==0?181:2;
+                target.heading=(i*4+j*23)%360;
+            }
+            std::strcpy(ui.radar.key,i%40<5?"":feed.tracks.targets[i%8].identity);
+            render_frame(pixels,ms);
+            partialFrames+=cache.partial;
+            peakTiles=std::max(peakTiles,cache.overlay.count);
+            check(cache.overlay.valid,"unexpected tile overflow");
+            std::memcpy(expected,pixels,sizeof expected);
+            cache.sweep.ready=false;
+            render_frame(pixels,ms);
+            if(std::time(nullptr)!=feed.fetched) { --i; continue; }
+            check(!std::memcmp(expected,pixels,sizeof expected),"moving aircraft mismatch");
+        }
+        check(partialFrames>190,"overlay fast path missing");
+        std::printf("Moving radar partial frames %d, peak tiles %d\n",partialFrames,peakTiles);
         std::puts("Verified radar redraws");
         return 0;
     }
@@ -140,6 +171,13 @@ int main() {
     measure("radar_tick",240,[](int i){live::sampleFeed.fetched-=i%60;});
     // Simulate age changes once per second of emulated 25 ms frames.
     measure("radar_aging",800,[](int i){live::sampleFeed.fetched-=i/40;});
+    measure("radar_positions",240,[](int i){
+        for(int j=0;j<12;j++) {
+            auto& t=live::sampleFeed.tracks.targets[j];
+            t.x+=i%5==0?-4:1;
+            t.heading=(i+j*30)%360;
+        }
+    });
     // Cycle three identities. Two would let each physical buffer reuse its
     // previous selection, hiding the cost of repainting the details.
     measure("radar_select",240,[](int i){

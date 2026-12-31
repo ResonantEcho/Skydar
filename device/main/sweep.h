@@ -84,6 +84,14 @@ struct Sweep {
 struct Frame {
     uint16_t* buffer=nullptr;
     Sweep sweep;
+    Overlay overlay;
+    std::unique_ptr<uint16_t[]> storage;
+    bool partial=false, cards=false;
+    void prepareOverlay() {
+        if(!storage) storage.reset(new(std::nothrow) uint16_t[Overlay::capacity*128]);
+        overlay.saved=storage.get();
+        overlay.reset();
+    }
     skydar::Frame traffic{};
     int selected=-1,temp=0;
     double lat=0,lon=0;
@@ -113,6 +121,16 @@ struct Frame {
             !std::memcmp(&traffic,&f,offsetof(skydar::Frame,targets)+f.count*sizeof f.targets[0]);
         buffer=c.pixels;
         if(same) {sweep.restore(c);return true;}
+        // Restore the sweep first, then undo aircraft, labels and telemetry.
+        partial=sweep.ready && overlay.valid && night==c.night && lat==a && lon==b &&
+            mapped==map && metric==celsius && temp==temperature && personal==source &&
+            traffic.rangeNm==f.rangeNm && traffic.snapshot && f.snapshot &&
+            !(selected>=0 && index<0);
+        cards=partial && selected>=0;
+        if(partial) {
+            sweep.restore(c);
+            overlay.restore(c.pixels);
+        } else prepareOverlay();
         std::memcpy(&traffic,&f,sizeof f);
         selected=index;temp=temperature;lat=a;lon=b;night=c.night;
         online=connected;personal=source;mapped=map;metric=celsius;

@@ -131,7 +131,7 @@ struct Layer {
         }
         return true;
     }
-    bool paint(Canvas& c,Center center,int nm,int left=0,int right=0,int ySelected=-100) {
+    bool terrain(Canvas& c,Center center,int nm) {
         if(!prepare(center,nm)) return false;
         if(origin.covered() && mask) {
             uint16_t colors[]={0,c.ink(0x365568),c.ink(0x546e7b),c.ink(0x287eaf)};
@@ -140,6 +140,10 @@ struct Layer {
                 if(k) c.pixels[(y+30)*800+x+30]=colors[k];
             }
         }
+        return true;
+    }
+    bool paint(Canvas& c,Center center,int nm,int left=0,int right=0,int ySelected=-100,bool labelsOnly=false) {
+        if(labelsOnly ? !prepare(center,nm) : !terrain(c,center,nm)) return false;
         for(int i=0;i<count;i++) {
             auto& l=labels[i];
             if(l.x<right && l.x+l.w>left && std::abs(l.y+10-ySelected)<34) continue;

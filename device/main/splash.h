@@ -12,7 +12,7 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.17";
+    return "1.0.0-rc.18";
 #endif
 }
 // Local emblem coordinates. Mirror about the aircraft's northeast heading.

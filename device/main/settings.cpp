@@ -474,7 +474,11 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             return;
         }
         const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
-        sky::draw(c,ui,-1.f,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
+        if(ui.page==skydar::Radar) {
+            sky::radar(c,ui.radar,-1.f,ui.data.weatherTime?ui.data.temp:-999,
+                       pref.celsius,status,name,personal,showMap?&center:nullptr,
+                       cache.overlay.valid?&cache.overlay:nullptr,cache.partial,cache.cards);
+        } else sky::draw(c,ui,-1.f,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
         if(ui.page==skydar::Radar && !std::strcmp(pref.location,live::autoLocation)) {
             char estimate[48];
             std::snprintf(estimate,sizeof estimate,"%s",*feed.city?feed.city:"IP estimate");
@@ -505,6 +509,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             }
         }
         gear(c);
+        c.overlay=nullptr;
     } else if(screen!=Menu || !menu.unchanged(c)) drawSettings(c);
 }
 

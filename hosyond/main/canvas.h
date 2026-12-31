@@ -7,12 +7,53 @@
 #include <cmath>
 #include "font.h"
 // RGB565 software canvas for the RAM demo.
+// Snapshot only the first write to each 16 x 8 tile during a radar overlay.
+// Storage belongs to the destination buffer and is reused without allocation.
+struct Overlay {
+    static constexpr int capacity=1536;
+    uint16_t* saved=nullptr;
+    uint16_t tiles[capacity]{};
+    bool marked[50*60]{};
+    int count=0;
+    bool valid=false;
+    void capture(uint16_t* pixels,int x,int y,int w,int h) {
+        if(!valid || x>=800 || y>=480 || x+w<=0 || y+h<=0) return;
+        int bottom=std::min(480,y+h),right=std::min(800,x+w);
+        for(int v=std::max(0,y)/8;v*8<bottom;v++)
+            for(int u=std::max(0,x)/16;u*16<right;u++) {
+                int i=v*50+u;
+                if(marked[i]) continue;
+                if(count==capacity) { valid=false; return; }
+                marked[i]=true;
+                tiles[count]=i;
+                auto src=pixels+v*8*800+u*16;
+                auto dst=saved+128*count++;
+                for(int j=0;j<8;j++) std::memcpy(dst+j*16,src+j*800,32);
+            }
+    }
+    void reset() {
+        std::memset(marked,0,sizeof marked);
+        count=0;
+        valid=saved!=nullptr;
+    }
+    void restore(uint16_t* pixels) {
+        for(int k=0;k<count;k++) {
+            int i=tiles[k];
+            auto dst=pixels+(i/50)*8*800+(i%50)*16;
+            auto src=saved+128*k;
+            for(int j=0;j<8;j++) std::memcpy(dst+j*800,src+j*16,32);
+        }
+        reset();
+    }
+};
+
 struct Canvas {
     uint16_t *pixels;
     static uint16_t color(unsigned c) {
         return ((c>>8)&0xf800)|((c>>5)&0x7e0)|((c>>3)&31);
     }
     bool night=false;
+    Overlay* overlay=nullptr;
     uint16_t ink(unsigned c) const {
         if(!night) return color(c);
         // Warm each drawing primitive before RGB565 packing, without a frame pass.
@@ -20,6 +61,7 @@ struct Canvas {
         return color(((r+(255-r)*g/510)<<16) | ((g*3/4)<<8) | (b/3));
     }
     void box(int x,int y,int w,int h,unsigned c) {
+        if(overlay) overlay->capture(pixels,x,y,w,h);
         int right=std::min(800,x+w),bottom=std::min(480,y+h);
         x=std::max(x,0);
         if(right<=x) return;
@@ -84,6 +126,7 @@ struct Canvas {
         uint16_t fg=ink(c);
         for(;*s;s++) {
             auto g=glyph(*s,size);
+            if(overlay) overlay->capture(pixels,x+g.x,y+g.y,g.w,g.h);
             for(int j=0,k=0;j<g.h;j++) for(int i=0;i<g.w;i++,k++) {
                 unsigned u=x+g.x+i,v=y+g.y+j;
                 int a=(panel_font::bits[g.off+k/4]>>(2*(k%4)))&3;
