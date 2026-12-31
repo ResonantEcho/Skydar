@@ -38,12 +38,14 @@ inline void brand(Canvas& c,int x,int y) {
     c.text(x+24+Canvas::width("SKY",24),y-13,"DAR",24,aqua);
 }
 
-constexpr int rangeY=326, weatherY=392;
+constexpr int rangeY=322, weatherY=387, navH=60;
+constexpr int mapX=12, mapY=422, mapW=102, mapH=45;
+constexpr int trafficX=499, weatherX=645, navW=137;
 inline float sweep(unsigned ms) {return float(ms%10000)*0.036f;}
 // Both S3 variants share these hit boxes. The P4 demo has its own layout.
 inline bool radarControls(skydar::Station& ui,int u,int v) {
     if(ui.page!=skydar::Radar || u<480 || v<290) return false;
-    if(u>=498 && u<783 && v>=weatherY && v<weatherY+54) ui.page=skydar::Weather;
+    if(u>=weatherX && u<weatherX+navW && v>=weatherY && v<weatherY+navH) ui.page=skydar::Weather;
     else if(v>=rangeY && v<rangeY+54) ui.radar.tap(u,392);
     return true;
 }
@@ -81,7 +83,11 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         int v=n%30?205:199;
         c.line(240+v*dx,240+v*dy,240+210*dx,240+210*dy,n%30?0x368698:0x82dded,2);
     }
-    bool mapped=map && valley::layer.paint(c,*map,f.rangeNm);
+    if(map && selected>=0) {
+        const auto& p=f.targets[selected];
+        int span=Canvas::width(p.callsign,16)+40;
+        valley::layer.paint(c,*map,f.rangeNm,p.x-(p.x>=240?span:24),p.x+(p.x>=240?24:span),p.y);
+    } else if(map) valley::layer.paint(c,*map,f.rangeNm);
     c.line(240,240,240+208*std::sin(angle*rad),240-208*std::cos(angle*rad),0x67ffe2,2);
     c.disk(240,240,9,0x19887c); c.disk(240,240,5,ice);
     c.center(240,4,"N",16,aqua); c.center(240,457,"S",16,muted);
@@ -118,13 +124,14 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
     } else {
         c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
     }
-    if(mapped) c.text(15,453,"GeoNames / US Census",16,muted);
-    std::snprintf(t,sizeof t,"%d tracks",f.count); c.text(18,mapped?428:444,t,16,ice);
-    std::snprintf(t,sizeof t,"%d stale",stale); c.text(399,444,t,16,stale?coral:muted);
+    if(stale) {
+        std::snprintf(t,sizeof t,"%d stale",stale);
+        c.text(396,444,t,16,coral);
+    } else c.text(388,444,"North up",16,muted);
 
     glass(c,483,2,315,476,16,0x384e63,0x19283b,0x111d2c);
     c.text(503,16,"AIRCRAFT",16,muted);
-    c.text(698,16,"North up",16,ice);
+    if(!f.snapshot) c.text(698,16,"DEMO",16,ice);
     if(selected>=0) {
         const auto& p=f.targets[selected];
         c.text(500,48,model?model:(*p.typeCode?p.typeCode:"Model unavailable"),16,muted);
@@ -160,12 +167,23 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         c.center(640,198,status?status:"Select an aircraft",status && Canvas::width(status,24)>288?18:24,ice);
         if(!status) c.center(640,235,"Tap a plane for flight details",16,muted);
     }
-    glass(c,498,weatherY,285,54,12,0x3867a4,0x203e64,0x182e4c);
-    forecast_art::sun(c,529,weatherY+27,10);
-    c.text(557,weatherY+14,"Weather",24,ice);
+    // Paired destinations share a baseline and the same icon/label rhythm.
+    if(f.snapshot) {
+        glass(c,trafficX,weatherY,navW,navH,12,0x326365,0x183b46,0x13303c);
+        for(int row=0;row<3;row++) {
+            int y=weatherY+21+row*9;
+            c.disk(trafficX+14,y,2,aqua);
+            c.round(trafficX+20,y-1,16,3,1,aqua);
+        }
+        c.text(trafficX+46,weatherY+9,"Traffic",18,ice);
+        std::snprintf(t,sizeof t,"%d %s",f.count,f.count==1?"track":"tracks");
+        c.text(trafficX+46,weatherY+32,t,16,aqua);
+    }
+    glass(c,weatherX,weatherY,navW,navH,12,0x3867a4,0x203e64,0x182e4c);
+    forecast_art::sun(c,weatherX+23,weatherY+30,9);
+    c.text(weatherX+44,weatherY+9,"Weather",18,ice);
     std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
-    if(temp!=-999) c.text(694,weatherY+18,t,16,ice);
-    c.line(756,weatherY+21,762,weatherY+27,ice,2); c.line(762,weatherY+27,756,weatherY+33,ice,2);
+    c.text(weatherX+44,weatherY+32,temp==-999?"Forecast":t,16,0x94cfff);
     c.text(501,297,"RADAR RANGE",16,muted);
     for(int i=0;i<3;i++) {
         int x=500+96*i,range=25<<i;

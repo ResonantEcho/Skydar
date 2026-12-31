@@ -1,5 +1,8 @@
 #pragma once
 #include "canvas.h"
+#if defined(SKYDAR_DEVICE) || !defined(ESP_PLATFORM)
+#include "../../device/main/cities.h"
+#endif
 #include "valley_places.h"
 #include "valley_roads.h"
 #include "valley_freeways.h"
@@ -69,32 +72,46 @@ struct Layer {
             }
         }
     }
-    void layout() {
-        count=0;
-        for(const auto& city:places) {
-            bool focus=&city==places || &city==places+1;
-            if(range<city.minRange || (!focus && city.minRange*2<range)) continue;
-            Point p=origin.project(city.lat,city.lon,range);
-            if(!inside(p.x,p.y,194)) continue;
-            int w=Canvas::width(city.name,16);
-            for(int x:{p.x+11,p.x-w-11}) {
-                int y=p.y-10;
-                if(!inside(x,y,198) || !inside(x+w,y,198) ||
-                   !inside(x,y+21,198) || !inside(x+w,y+21,198)) continue;
-                bool ok=true;
-                for(int i=0;i<count;i++) {
-                    const auto& l=labels[i];
-                    if(std::abs(l.y-y)<24 && x<l.x+l.w+20 && x+w+20>l.x) ok=false;
-                }
-                if(!ok) continue;
-                labels[count++]={x,y,w,p,city.name,focus};
-                if(count==12) return;
-                break;
+    void place(Point p,const char* name,bool focus) {
+        if(count>=12 || !inside(p.x,p.y,194)) return;
+        int w=Canvas::width(name,16);
+        for(int x:{p.x+11,p.x-w-11}) {
+            int y=p.y-10;
+            if(!inside(x,y,198) || !inside(x+w,y,198) ||
+               !inside(x,y+21,198) || !inside(x+w,y+21,198)) continue;
+            bool ok=true;
+            for(int i=0;i<count;i++) {
+                const auto& l=labels[i];
+                if(std::abs(l.y-y)<24 && x<l.x+l.w+20 && x+w+20>l.x) ok=false;
             }
+            if(!ok) continue;
+            labels[count++]={x,y,w,p,name,focus};
+            return;
         }
     }
-    bool paint(Canvas& c,Center center,int nm) {
-        if(!center.covered() || (nm!=25 && nm!=50 && nm!=100)) return false;
+    bool prepare(Center center,int nm) {
+        if(!(std::abs(center.lat)<=90 && std::abs(center.lon)<=180) ||
+           (nm!=25 && nm!=50 && nm!=100)) return false;
+        if(range==nm && origin.lat==center.lat && origin.lon==center.lon)
+            return count || (origin.covered() && mask);
+        range=nm;origin=center;count=0;
+        if(!origin.covered()) {
+#if defined(SKYDAR_DEVICE) || !defined(ESP_PLATFORM)
+            // Population order gives major cities priority. Filter by latitude
+            // and longitude before projecting, wrapping around the dateline.
+            int lat=std::lround(origin.lat*10000),lon=std::lround(origin.lon*10000);
+            double bound=std::abs(origin.lat)+nm/59.0;
+            int dx=bound>=89 ? 1800000 : int(nm*175/std::cos(bound*0.01745329252));
+            for(const auto& city:cities) {
+                if(std::abs(city.lat-lat)>nm*175) continue;
+                int diff=std::abs(city.lon-lon);
+                if(std::min(diff,3600000-diff)>dx) continue;
+                place(origin.project(city.lat*.0001,city.lon*.0001,nm),city.name,false);
+                if(count==12) break;
+            }
+#endif
+            return count>0;
+        }
         if(!mask) {
 #ifdef ESP_PLATFORM
             mask=(uint8_t*)heap_caps_malloc(side*side,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
@@ -103,19 +120,27 @@ struct Layer {
 #endif
             if(!mask) return false;
         }
-        if(range!=nm || origin.lat!=center.lat || origin.lon!=center.lon) {
-            range=nm;origin=center;
-            std::memset(mask,0,side*side);
-            plot(roads,1);plot(freeways,2);plot(water,3);
-            layout();
+        std::memset(mask,0,side*side);
+        plot(roads,1);plot(freeways,2);plot(water,3);
+        for(const auto& city:places) {
+            bool focus=&city==places || &city==places+1;
+            if(range<city.minRange || (!focus && city.minRange*2<range)) continue;
+            place(origin.project(city.lat,city.lon,range),city.name,focus);
         }
-        uint16_t colors[]={0,c.ink(0x365568),c.ink(0x546e7b),c.ink(0x287eaf)};
-        for(int y=0;y<side;y++) for(int x=0;x<side;x++) {
-            int k=mask[y*side+x];
-            if(k) c.pixels[(y+30)*800+x+30]=colors[k];
+        return true;
+    }
+    bool paint(Canvas& c,Center center,int nm,int left=0,int right=0,int ySelected=-100) {
+        if(!prepare(center,nm)) return false;
+        if(origin.covered() && mask) {
+            uint16_t colors[]={0,c.ink(0x365568),c.ink(0x546e7b),c.ink(0x287eaf)};
+            for(int y=0;y<side;y++) for(int x=0;x<side;x++) {
+                int k=mask[y*side+x];
+                if(k) c.pixels[(y+30)*800+x+30]=colors[k];
+            }
         }
         for(int i=0;i<count;i++) {
             auto& l=labels[i];
+            if(l.x<right && l.x+l.w>left && std::abs(l.p.y-ySelected)<34) continue;
             c.disk(l.p.x,l.p.y,3,l.focus?0xffca72:0x98b6c5);
             c.text(l.x+1,l.y+1,l.text,16,0x071423);
             c.text(l.x,l.y,l.text,16,l.focus?0xffdf9b:0xa4bfcd);

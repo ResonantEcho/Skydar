@@ -12,7 +12,7 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.14";
+    return "1.0.0-rc.15";
 #endif
 }
 // Local emblem coordinates. Mirror about the aircraft's northeast heading.
@@ -93,7 +93,10 @@ inline void draw(Canvas& c,unsigned ms,bool about=false) {
     std::snprintf(label,sizeof label,"Version %s",version());
     c.center(400,316,label,24,0xa8bfd4);
     c.center(400,365,"Developed by Joshua Franklin",24,0xe9f2fa);
-    if(about) c.center(400,429,"Tap anywhere to return",18,mint);
+    if(about) {
+        c.center(400,407,"Map data: GeoNames (CC BY 4.0) / US Census TIGER/Line",16,0xa8bfd4);
+        c.center(400,443,"Tap anywhere to return",18,mint);
+    }
     else {
         c.round(304,433,192,4,2,0x213a4f);
         c.round(304,433,4+188*std::min(ms,duration)/duration,4,2,mint);

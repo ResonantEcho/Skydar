@@ -20,7 +20,7 @@ int main() {
         draw(3000+i*1000);
         assert(ui.radar.f.rangeNm==(25<<i));
     }
-    release_touch(530,420,530,420);
+    release_touch(706,420,706,420);
     draw(6000); assert(ui.page==skydar::Weather);
     release_touch(500,225,120,220);
     draw(7000); assert(ui.page==skydar::Week);

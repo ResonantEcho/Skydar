@@ -370,11 +370,11 @@ extern "C" void release_touch(int x,int y,int u,int v) {
         }
     } else if(screen==Home) {
         if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?42:65)) go(About);
-        else if(click && ui.page==skydar::Radar && inside(u,v,270,5,90,44) &&
-                valley::Center{feed.lat,feed.lon}.covered()) showMap=!showMap;
+        else if(click && ui.page==skydar::Radar && inside(u,v,mapX,mapY,mapW,mapH) &&
+                valley::layer.prepare({feed.lat,feed.lon},ui.radar.f.rangeNm)) showMap=!showMap;
         else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
             if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) go(Spotlight);
-        } else if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
+        } else if((ui.page==skydar::Radar && ((click && inside(u,v,trafficX,weatherY,navW,navH)) || (swipe && dx<0))) ||
            (ui.page==skydar::Weather && swipe && dx>0)) {
             int selected=skydar::hdSelected(ui.radar.f,ui.radar.key);
             trafficPage=selected<0?0:selected/board::rows;
@@ -437,10 +437,11 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             while(*estimate && Canvas::width(estimate,16)>152) estimate[std::strlen(estimate)-1]=0;
             c.text(780-Canvas::width(estimate,16),297,estimate,16,gold);
         }
-        if(ui.page==skydar::Radar && center.covered()) {
-            bool active=showMap && valley::layer.mask;
-            glass(c,273,7,84,38,10,active?aqua:muted);
-            c.center(315,16,active?"Map on":"Map off",16,active?aqua:ice);
+        if(ui.page==skydar::Radar && valley::layer.prepare(center,ui.radar.f.rangeNm)) {
+            glass(c,mapX,mapY,mapW,mapH,12,showMap?0x328881:0x41516a,
+                  showMap?0x17494c:0x203044,showMap?0x123136:0x172434);
+            c.disk(mapX+15,mapY+22,4,showMap?aqua:muted);
+            c.center(mapX+59,mapY+13,showMap?"Map on":"Map off",16,showMap?aqua:ice);
         }
         if(ui.page==skydar::Radar) {
             if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) {
@@ -448,8 +449,6 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
                 glass(c,700,52,90,44,10,aqua,0x174e51,0x153739);
                 c.center(745,64,"More Info",16,aqua);
             }
-            glass(c,492,5,172,40,10,0x3a678d,0x203953,0x172c45);
-            c.center(578,14,"Traffic board  >",16,aqua);
             c.box(674,8,114,37,0x19283b);
             c.disk(683,26,5,radio.state==net::Online?aqua:muted);
             c.text(693,17,"Wi-Fi",16,ice);
