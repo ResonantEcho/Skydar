@@ -223,6 +223,15 @@ int main(){
     tapAt(72,30);assert(screen==Home);
     assert(!std::strcmp(spotlight::category("A7"),"Rotorcraft"));
     assert(!std::strcmp(spotlight::category(""),"Unknown"));
+    // A missing ADS-B category must not block local specifications.
+    std::strcpy(m.tracks.targets[0].typeCode,"C17");
+    m.tracks.targets[0].military=true;
+    draw();tapAt(515,70);assert(screen==Spotlight);
+    tapAt(699,32);assert(screen==Specs && reference==specs::find("C17"));
+    assert(!std::strcmp(reference->weight,"585,000 lb"));
+    tapAt(72,30);assert(screen==Home);
+    m.tracks.targets[0].typeCode[0]=0;
+    m.tracks.targets[0].military=false;
     auto original=m.tracks;
     for(int i=0;i<31;i++) {
         char id[12];
@@ -239,6 +248,10 @@ int main(){
     tapAt(72,30);assert(screen==Home && ui.page==skydar::Radar);
     for(const auto& model:specs::models) {
         assert(specs::find(model.code)==&model);
+        assert(!model.note || Canvas::width(model.note,16)<=756);
+        assert(airframe::shape(model.code)!=airframe::Generic);
+        assert(Canvas::width(model.capacityLabel,16)<170);
+        assert(Canvas::width(model.rangeLabel,16)<170);
         assert(Canvas::width(model.name,16)<198 && Canvas::width(model.engineFamily,18)<=470);
         assert(std::strstr(model.length," ft") && std::strstr(model.span," ft"));
         assert(std::strstr(model.range," mi") && std::strstr(model.weight," lb"));

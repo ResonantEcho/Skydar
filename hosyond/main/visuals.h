@@ -149,7 +149,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         }
         if(f.snapshot) c.center(640,451,personal?"Personal":"ADSB.lol / ODbL",16,muted);
     }
-    if(selected>=0 && !cards) {
+    if((selected>=0 || f.snapshot) && !cards) {
         glass(c,498,44,285,51,12,0x396384,0x213d59,0x162c42);
         const char* labels[]={"Altitude",f.snapshot?"Ground speed":"Position age","Distance","Track"};
         for(int i=0;i<4;i++) {
@@ -245,6 +245,10 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         if(f.snapshot) {
             positionAge(c,f,selected);
         }
+    } else if(f.snapshot) {
+        const char* prompt=status?status:"Tap an aircraft";
+        c.center(640,58,prompt,Canvas::width(prompt,21)>270?16:21,ice);
+        for(int i=0;i<4;i++) c.box(510+i%2*146,148+i/2*81,18,2,muted);
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);
         c.center(640,198,status?status:"Select an aircraft",status && Canvas::width(status,24)>288?18:24,ice);

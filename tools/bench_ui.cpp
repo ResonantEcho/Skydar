@@ -92,6 +92,12 @@ void measure(const char* name,int samples,F action) {
     constexpr int warmup=12;
     for(int i=0;i<samples+warmup;i++) {
         fresh();
+        if(!std::strcmp(name,"radar_first")) {
+            // Prime both back buffers with no selected aircraft outside timing.
+            ui.radar.key[0]=0;
+            render();
+            render();
+        }
         auto begin=Clock::now();
         action(i);
         render();
@@ -178,6 +184,11 @@ int main() {
             t.heading=(i+j*30)%360;
         }
     });
+    measure("radar_first",120,[](int){
+        const auto& p=ui.radar.f.targets[0];
+        touch(p.x,p.y);
+    });
+    check(skydar::hdSelected(ui.radar.f,ui.radar.key)==0,"first tap");
     // Cycle three identities. Two would let each physical buffer reuse its
     // previous selection, hiding the cost of repainting the details.
     measure("radar_select",240,[](int i){

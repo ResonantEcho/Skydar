@@ -124,9 +124,8 @@ struct Frame {
         // Restore the sweep first, then undo aircraft, labels and telemetry.
         partial=sweep.ready && overlay.valid && night==c.night && lat==a && lon==b &&
             mapped==map && metric==celsius && temp==temperature && personal==source &&
-            traffic.rangeNm==f.rangeNm && traffic.snapshot && f.snapshot &&
-            !(selected>=0 && index<0);
-        cards=partial && selected>=0;
+            traffic.rangeNm==f.rangeNm && traffic.snapshot && f.snapshot;
+        cards=partial;
         if(partial) {
             sweep.restore(c);
             overlay.restore(c.pixels);

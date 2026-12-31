@@ -1,5 +1,6 @@
 #pragma once
 #include "canvas.h"
+#include "airframe.h"
 #include "type_names.h"
 #include "station.h"
 #include "visuals.h"
@@ -9,8 +10,26 @@ namespace specs {
 // Manufacturer reference configurations, never flight telemetry. See docs/AIRCRAFT.md.
 struct Model {
     const char *code,*name,*seats,*length,*span,*weight,*range,*engines,*engineFamily;
+    const char *capacityLabel="Max seats", *rangeLabel="Range up to", *note=nullptr, *spanLabel="Wingspan";
 };
 inline constexpr Model models[]={
+    {"C17","Boeing C-17","102","174 ft","169.8 ft","585,000 lb","2,762 mi","4 turbofans","Pratt & Whitney F117-PW-100","Troop capacity","Loaded range","C-17 Globemaster III / Unrefueled with 164,900 lb of cargo"},
+    {"C5M","Lockheed C-5M","7","247.8 ft","222.8 ft","840,000 lb","5,524 mi","4 turbofans","General Electric F138-GE-100","Crew","Loaded range","C-5M Super Galaxy / Unrefueled with 120,000 lb of cargo"},
+    {"C130","Lockheed C-130","5","97.8 ft","132.6 ft","155,000 lb","1,208 mi","4 turboprops","Allison T56-A-15","Crew","Loaded range","C-130H Hercules example / With 36,500 lb of cargo"},
+    {"C30J","Lockheed C-130J","3","97.8 ft","132.6 ft","164,000 lb","2,071 mi","4 turboprops","Rolls-Royce AE 2100D3","Crew","Loaded range","C-130J Super Hercules / Short body with 34,000 lb of cargo"},
+    {"K35R","Boeing KC-135R","3","136.3 ft","130.8 ft","322,500 lb","11,015 mi","4 turbofans","CFM International CFM56","Crew","Ferry range","KC-135R Stratotanker / Ferry configuration"},
+    {"K46A","Boeing KC-46A","58","159.2 ft","156.1 ft","415,000 lb","7,350 mi","2 turbofans","Pratt & Whitney PW4062","Passengers","Published range","KC-46A Pegasus / Passenger and cargo layouts vary"},
+    {"F15","F-15 Eagle","1","63.8 ft","42.8 ft","68,000 lb","3,450 mi","2 turbofans","Pratt & Whitney F100","Crew","Ferry range","F-15C example / Conformal tanks and three external tanks"},
+    {"F16","F-16 Falcon","1","49.4 ft","32.7 ft","37,500 lb","2,002+ mi","1 turbofan","Pratt & Whitney F100 or GE F110","Crew","Ferry range","F-16C Fighting Falcon example / Single-seat configuration"},
+    {"F18","F/A-18 family","1","56.0 ft","40.4 ft","51,900 lb","1,779 mi","2 turbofans","General Electric F404-GE-402","Crew","Ferry range","F/A-18C Hornet example / Three external tanks"},
+    {"F18H","F/A-18 Hornet","1","56.0 ft","40.4 ft","51,900 lb","1,779 mi","2 turbofans","General Electric F404-GE-402","Crew","Ferry range","F/A-18C Hornet example / Three external tanks"},
+    {"F18S","F/A-18E/F or EA-18G","1","60.3 ft","44.9 ft","66,000 lb","1,910 mi","2 turbofans","General Electric F414-GE-400","Crew","Ferry range","F/A-18E Super Hornet example / Three external tanks"},
+    {"F22","F-22 Raptor","1","62.1 ft","44.5 ft","83,500 lb","1,850+ mi","2 turbofans","Pratt & Whitney F119-PW-100","Crew","Ferry range","F-22A example / Two external wing tanks"},
+    {"F35","F-35 Lightning II","1","51.0 ft","35.0 ft","~70,000 lb","1,350+ mi","1 turbofan","Pratt & Whitney F135-PW-100","Crew","Range","F-35A example / Internal fuel / Weight is approximate"},
+    {"H47","Boeing CH-47","3","98.9 ft","60.0 ft","54,000 lb","190 mi","2 turboshafts","Honeywell T55-GA-714A","Min crew","Mission radius","CH-47F Block II Chinook / Length with rotors turning","Rotor dia."},
+    {"H60","Sikorsky H-60","4","64.8 ft","53.7 ft","22,000 lb","318 mi","2 turboshafts","General Electric T700-GE-701D","Crew","Cruise range","UH-60M Black Hawk / Length with rotors, 11 troop seats","Rotor dia."},
+    {"H64","Boeing AH-64","2","48.2 ft","48.0 ft","23,000 lb","299 mi","2 turboshafts","General Electric T700-GE-701D","Crew","Combat range","AH-64E Apache / Army family range, Boeing airframe length","Rotor dia."},
+    {"V22","Bell Boeing V-22","4","57.3 ft","38.0 ft","60,500 lb","575 mi","2 turboshafts","Rolls-Royce Liberty AE1107C","Crew","Combat radius","CV-22 Osprey / Self-deployment weight, radius with one aux tank","Rotor dia."},
     {"B737","Boeing 737-700","149","110.2 ft","117.5 ft","154,500 lb","3,337 mi","2 turbofans","CFM International CFM56-7B"},
     {"B738","Boeing 737-800","189","129.6 ft","117.5 ft","174,200 lb","3,222 mi","2 turbofans","CFM International CFM56-7B"},
     {"B739","Boeing 737-900","220","138.1 ft","117.5 ft","187,700 lb","3,107 mi","2 turbofans","CFM International CFM56-7B"},
@@ -45,58 +64,21 @@ inline void draw(Canvas& c,const Model& m) {
     glass(c,16,12,122,50,12,0x2e827c);
     c.line(37,37,44,30,aqua,2); c.line(37,37,44,44,aqua,2);
     c.center(85,26,"Radar",18,ice);
-    c.text(158,21,m.name,24,ice);
+    c.text(158,21,!std::strcmp(m.code,"C17")?"Boeing C-17 Globemaster III":m.name,24,ice);
     glass(c,686,16,98,42,11,0x337577,0x193c42,0x153037);
     c.center(735,25,m.code,21,aqua);
-    c.text(18,76,"Model reference   /   Capacity and limits vary by configuration",16,muted);
+    c.text(18,76,m.note?m.note:"Model reference   /   Capacity and limits vary by configuration",16,muted);
 
     // Schematic, not to scale. Dimensions use the matching manufacturer's values.
     glass(c,16,112,252,214,14);
-    constexpr int cx=132;
     const bool prop=!std::strcmp(m.code,"C172");
-    const int nose=prop?146:129, tail=prop?285:296;
     for(int x=42;x<244;x+=18) c.box(x,128,1,180,0x243649);
     for(int y=134;y<307;y+=18) c.box(34,y,201,1,0x243649);
-    c.line(232,nose,232,tail,rule,1);
-    c.line(42,310,222,310,rule,1);
-    for(int s:{-1,1}) {
-        const int tip=cx+s*90;
-        c.line(tip,305,tip,315,rule,1);
-        const int tick=s<0?nose:tail;
-        c.line(227,tick,237,tick,rule,1);
-        auto stroke=[&](int x,int y,int u,int v,unsigned ink,int w=2) {
-            c.line(cx+s*x,y,cx+s*u,v,ink,w);
-        };
-        if(prop) {
-            stroke(0,nose,26,nose,aqua);
-            stroke(9,184,88,184,aqua);
-            stroke(88,184,90,195,blue);
-            stroke(90,195,9,205,blue);
-            stroke(11,191,86,191,edge,3);
-            stroke(5,264,31,269,gold);
-            stroke(31,269,31,278,gold);
-            stroke(31,278,4,278,gold);
-        } else {
-            c.round(cx+s*34-6,188,13,25,5,aqua);
-            c.round(cx+s*34-4,191,9,19,4,0x203950);
-            stroke(9,189,90,232,aqua);
-            stroke(90,232,90,239,blue);
-            stroke(90,239,30,222,blue);
-            stroke(30,222,9,222,blue);
-            stroke(11,211,83,235,edge,3);
-            stroke(5,267,32,284,gold);
-            stroke(32,284,32,291,gold);
-            stroke(32,291,4,282,gold);
-            for(int y=161;y<259;y+=6) stroke(6,y,6,y+1,rule,1);
-        }
-        stroke(0,nose+2,6,nose+6,aqua);
-        stroke(6,nose+6,10,nose+20,aqua);
-        stroke(10,nose+20,10,222,aqua);
-        stroke(10,222,4,tail-13,blue);
-        stroke(4,tail-13,0,tail,gold);
-        stroke(0,nose+16,6,nose+19,ice);
-    }
-    c.line(cx,tail-29,cx,tail,rule,2);
+    airframe::draw(c,139,130,m.code,airframe::shape(m.code));
+    c.line(248,130,248,297,rule,1);
+    c.line(44,310,234,310,rule,1);
+    for(int y:{130,297}) c.line(244,y,252,y,rule,1);
+    for(int x:{44,234}) c.line(x,306,x,314,rule,1);
 
     glass(c,280,112,244,102,14);
     glass(c,536,112,248,102,14);
@@ -121,11 +103,11 @@ inline void draw(Canvas& c,const Model& m) {
         c.text(x,y,label,16,muted);
         c.text(x,y+28,value,c.width(value,21)>164?17:21,ice);
     };
-    stat(346,134,"Max seats",m.seats);
-    stat(600,134,"Max takeoff weight",m.weight);
-    stat(346,246,"Range up to",m.range);
+    stat(346,134,m.capacityLabel,m.seats);
+    stat(600,134,!std::strcmp(m.spanLabel,"Rotor dia.")?"Max gross weight":"Max takeoff weight",m.weight);
+    stat(346,246,m.rangeLabel,m.range);
     c.text(552,243,"Length",16,muted);
-    c.text(552,282,"Wingspan",16,muted);
+    c.text(552,282,m.spanLabel,16,muted);
     const int dimensionSize=prop?17:21;
     c.text(766-c.width(m.length,dimensionSize),prop?243:239,m.length,dimensionSize,ice);
     c.text(766-c.width(m.span,dimensionSize),prop?282:278,m.span,dimensionSize,ice);

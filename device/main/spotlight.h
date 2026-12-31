@@ -36,21 +36,14 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,const char* source,bo
     glass(c,14,76,292,354,15);
     c.center(160,94,t.callsign,24,gold);
     c.center(160,129,specs::nameFor(t.typeCode),18,ice);
-    c.disk(160,254,78,0x102233);
-    for(int n=0;n<360;n+=10) {
-        float x=std::sin(n*rad),y=-std::cos(n*rad);
-        int r=n%30?73:67;
-        c.line(160+r*x,254+r*y,160+77*x,254+77*y,n%30?0x35526a:aqua,2);
-    }
-    c.circle(160,254,79,0x408887,1);
-    c.center(160,154,"N",16,aqua);
-    c.center(160,336,"S",16,muted);
-    c.center(65,245,"W",16,muted);
-    c.center(255,245,"E",16,muted);
-    c.line(160,254,160+62*std::sin(t.heading*rad),254-62*std::cos(t.heading*rad),aqua,2);
-    c.disk(160,254,24,0x20384b);
-    plane(c,160,254,t.heading,gold);
-    c.center(160,369,category(t.category),18,ice);
+    auto shape=airframe::shape(t.typeCode,t.category);
+    for(int x=40;x<=280;x+=20) c.box(x,163,1,181,0x23374a);
+    for(int y=163;y<=343;y+=20) c.box(40,y,241,1,0x23374a);
+    airframe::draw(c,160,170,t.typeCode,shape);
+    const char* kind=category(t.category);
+    if(!std::strcmp(t.typeCode,"C17")) kind="Globemaster III";
+    else if(!std::strcmp(kind,"Unknown")) kind=airframe::role(shape);
+    c.center(160,365,kind,18,ice);
     char buf[52];
     std::snprintf(buf,sizeof buf,"%s%s",t.military?"MILITARY   /   ":"",t.identity);
     c.center(160,397,buf,17,t.military?gold:muted);
