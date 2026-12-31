@@ -1,6 +1,12 @@
-# Skydar 1.0.0-rc.14 • Hosyond 5-inch
+# Skydar 1.0.0-rc.15 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC15 map and navigation
+
+Traffic and Weather are paired below Radar Range. Tap Traffic for the full board. The track count and current temperature appear on the buttons. The map switch sits at lower left when local data is available. Tap SKYDAR for map credits. Labels overlapping the selected aircraft are suppressed.
+
+After manual entry or optional IP detection resolves a center, the device loads geography from firmware. The existing detailed Escalon and Modesto layer takes priority. Outside its boundaries, 9,103 selected GeoNames entries provide city labels where available. This does not download road tiles. If no label fits, try a wider range. See docs/MAP-RESEARCH.md for coverage.
 
 ## RC14 radar and location
 
@@ -30,7 +36,7 @@ In Standard, a saved request deadline after restart or location change displays 
 
 ## Free hosted feeds
 
-Settings > Aircraft data source selects a single source. RC14 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
+Settings > Aircraft data source selects a single source. RC15 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
 
 ## Recovery and display
 
@@ -46,7 +52,7 @@ On the Weather screen, the current [Open-Meteo weather code and is_day flag](htt
 
 ## Traffic Board
 
-Radar is the default after initial Wi-Fi setup, including when the board was showing the list before shutdown. Tap Traffic board above the aircraft details or swipe left from Radar. Swipe right from Weather for the same list. Use Previous and Next for six rows at a time. Tap a flight to select it on Radar, or use the Radar button to return without changing selection. Swipe left from the list to continue to Weather.
+Radar is the default after initial Wi-Fi setup, including when the board was showing the list before shutdown. Tap Traffic below the aircraft details or swipe left from Radar. Swipe right from Weather for the same list. Use Previous and Next for six rows at a time. Tap a flight to select it on Radar, or use the Radar button to return without changing selection. Swipe left from the list to continue to Weather.
 
 Both views share the current 28.8, 57.5 or 115.1 mi range and the same nearest 32 qualifying tracks. No extra network calls. The board shows the model under each callsign, altitude in feet, ground speed in mph, distance in statute miles and track in degrees. A coral icon marks positions older than 180 seconds. The highlighted row follows the selected aircraft identifier. Position expiry and changes in range can remove the selection.
 
@@ -63,21 +69,21 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 * 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12 or RC13 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13 or RC14 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc14.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc15.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc14
+cd ~/Downloads/skydar-hosyond-rc15
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-210 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12 or RC13 app. They save the verified app beside factory.bin. Use the new RC14 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13 or RC14 app. They save the verified app beside factory.bin. Use the new RC15 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc14/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc15/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
 ```
 
 ## First boot
@@ -95,6 +101,12 @@ Connecting with a saved location enables external requests automatically. [Open-
 Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
+
+RC15 [device and host tests](https://github.com/ResonantEcho/Skydar/actions/runs/52931040898) and [RAM build](https://github.com/ResonantEcho/Skydar/actions/runs/52931041007) passed at 58ffb363d18119fb601aaaf87d90f6e147d97b8a. Verified 36 Python tests, ESP image checksum and digest, and simulated RC14 upgrade and rollback. Host tests included the new touch positions and every nonregional index center at 25 NM. A separate sweep across all three ranges yielded at least one label for each of 27,288 city and range pairs. Other locations may have no labels. The preview uses sample traffic. Physical verification pending.
+
+RC15 application 2,207,552 bytes, SHA-256 `42b6095010467ed6bef9ed871d638f93ac891bbafac6d65be9551961164794c8`. Private ZIP SHA-256 `5925844f61d7906b873573af1cde53e6e2d7a97537d2ee1b1b63c0bd4cba261a`.
+
+### RC14
 
 RC14 [device and host tests](https://github.com/ResonantEcho/Skydar/actions/runs/52929401631) and [RAM build](https://github.com/ResonantEcho/Skydar/actions/runs/52929401627) passed at bf75eaf42e7a51ff361307359664a28b6713f26b. Verified 35 Python tests, image digest and checksum, and simulated RC13 upgrade and rollback. Host previews use synthetic positions. Physical frame rate, display stability and live IP geolocation are unverified.
 

@@ -4,7 +4,7 @@
 
 ## December 30, 2026 · Current scope
 
-The Hosyond 5-inch S3 is the active RC14 test platform. The December 24 hardware record names the Elecrow CrowPanel Advance 5-inch P4, while the subsequent memory comparison used the Waveshare 4.3-inch P4. Preserve both P4 build targets. Confirm the exact module and revision before any board-specific port, purchase or flash. Neither P4 demo is the S3 release.
+The Hosyond 5-inch S3 is the active RC15 test platform. The December 24 hardware record names the Elecrow CrowPanel Advance 5-inch P4, while the subsequent memory comparison used the Waveshare 4.3-inch P4. Preserve both P4 build targets. Confirm the exact module and revision before any board-specific port, purchase or flash. Neither P4 demo is the S3 release.
 
 Use free hosted APIs. No local receiver, mandatory subscriptions or home server. See [provider decisions](docs/PROVIDERS.md). The private RC13 S3 test unit boots into Personal (adsb.fi). Keep commercial firmware independent of personal-only integrations. Do not put the personal feed, artwork or noncommercial service assumptions into a commercial release without clearance.
 
@@ -13,6 +13,10 @@ Keep Radar as the default screen. Retain Traffic Board, Aircraft Spotlight, Weat
 For the future P4, plan a geographic map with offline caching, airport and city labels, adjustable opacity, and a radar-only switch. Evaluate licensed aircraft images and additional model specifications, JPEG decoding, accelerated drawing, and optional microSD for assets. Benchmark memory and LCD bandwidth on the actual board. Keep the provider, metadata, rendering and hardware driver layers separate.
 
 [Geographic radar and precipitation research](docs/MAP-RESEARCH.md) records candidate data sources and prototype checks.
+
+## RC15 handoff
+
+Check the lower navigation row, lower-left Map toggle and About credits on the S3. Try a Central Valley location, a distant city, then return to verify regional linework. The city fallback is local. Additional regional road layers or downloadable packs remain future work.
 
 ## RC14 handoff
 

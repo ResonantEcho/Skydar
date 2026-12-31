@@ -1,4 +1,4 @@
-"""Hosyond V6 or RC1 through RC13 to RC14 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+"""Hosyond V6 or RC1 through RC14 to RC15 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
 import argparse
 import hashlib
 import os
@@ -31,7 +31,9 @@ RC8_SIZE = 1931648
 RC8_SHA = "b953312d28d575e22143c10a3144f2485c374e3c860547c1fea556aa1500e0b6"
 RC9_SIZE = 1949472
 RC9_SHA = "1d450954e2f7913940ca8b85c98c423990d2f7778c3b81c1453a2f8d57e18e4b"
-RC_SHA = '045d01a9aa989d8c0ab53a251e6f157b15fe4ee88b042e8c4df566e35247d8ac'
+RC_SHA = '42b6095010467ed6bef9ed871d638f93ac891bbafac6d65be9551961164794c8'
+RC14_SIZE = 2016432
+RC14_SHA = '045d01a9aa989d8c0ab53a251e6f157b15fe4ee88b042e8c4df566e35247d8ac'
 RC13_SIZE = 2014096
 RC13_SHA = '54e794f9ac9fe3260155ca8ed771eb7d5fe6524a9a975ab2238769e391f4d1b6'
 RC12_SIZE = 2014096
@@ -67,7 +69,7 @@ def validate(data, expected):
 
 
 def firmware(downloads):
-    for path in downloads.glob("skydar-hosyond-rc14*"):
+    for path in downloads.glob("skydar-hosyond-rc15*"):
         try:
             if path.is_dir():
                 app = path / NAME
@@ -82,12 +84,12 @@ def firmware(downloads):
             else:
                 continue
             if digest(data) == RC_SHA:
-                require(data[0x30:0x50].split(b"\0")[0] == b"1.0.0-rc.14",
-                        "Expected the RC14 application version.")
+                require(data[0x30:0x50].split(b"\0")[0] == b"1.0.0-rc.15",
+                        "Expected the RC15 application version.")
                 return validate(data, RC_SHA)
         except (OSError, KeyError, RuntimeError, zipfile.BadZipFile):
             continue
-    raise SystemExit("No verified RC14 in Downloads. Keep skydar-hosyond-rc14.zip or its extracted folder.")
+    raise SystemExit("No verified RC15 in Downloads. Keep skydar-hosyond-rc15.zip or its extracted folder.")
 
 
 def backup_folder(chip, root):
@@ -124,11 +126,12 @@ def previous_apps():
             "rc9": (RC9_SIZE, RC9_SHA), "rc10": (RC10_SIZE, RC10_SHA),
             "rc11": (RC11_SIZE, RC11_SHA),
             "rc12": (RC12_SIZE, RC12_SHA),
-            "rc13": (RC13_SIZE, RC13_SHA)}
+            "rc13": (RC13_SIZE, RC13_SHA),
+            "rc14": (RC14_SIZE, RC14_SHA)}
 
 
 def save_previous(esp, folder):
-    print("Checking installed V6 or RC1 through RC13 app. Allow about 2 minutes.", flush=True)
+    print("Checking installed V6 or RC1 through RC14 app. Allow about 2 minutes.", flush=True)
     size = 256 * 1024
     length = max(size for size, _ in previous_apps().values())
     data = b"".join(esp.read_flash(APP + i, min(size, length - i))
@@ -138,7 +141,7 @@ def save_previous(esp, folder):
             data = validate(data[:length], expected)
             break
     else:
-        raise SystemExit("Installed app does not match V6 or RC1 through RC13.")
+        raise SystemExit("Installed app does not match V6 or RC1 through RC14.")
     path = folder / f"skydar-{version}-app.bin"
     if not path.exists():
         with path.open("xb") as f:
@@ -170,22 +173,22 @@ def upgrade(port, root, mode="check"):
         writing = False
         try:
             folder = backup_folder(chip, root)
-            marker = folder / "skydar-rc14-previous.txt"
+            marker = folder / "skydar-rc15-previous.txt"
             esp = esptool.run_stub(chip)
             esptool.attach_flash(esp)
             check_layout(esp)
             if mode == "rollback":
                 # Permit recovery even when a previous app write was interrupted.
-                require(marker.is_file(), "Missing RC14 rollback record.")
+                require(marker.is_file(), "Missing RC15 rollback record.")
                 version = marker.read_text(encoding="ascii")
-                require(version in previous_apps(), "Invalid RC14 rollback record.")
+                require(version in previous_apps(), "Invalid RC15 rollback record.")
                 length, expected = previous_apps()[version]
                 old = folder / f"skydar-{version}-app.bin"
                 require(old.is_file() and old.stat().st_size == length, "Missing or incomplete rollback app.")
                 data = validate(old.read_bytes(), expected)
             else:
                 version = save_previous(esp, folder)
-                print(f"Verified RC14, factory backup, V6 layout and {version.upper()} rollback file.")
+                print(f"Verified RC15, factory backup, V6 layout and {version.upper()} rollback file.")
             if mode == "check":
                 print("Check complete. No flash writes.")
                 return

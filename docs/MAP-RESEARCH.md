@@ -2,6 +2,12 @@
 
 December 30, 2026. Design proposal for the existing landscape interface. No firmware or provider change in RC10.
 
+## RC15 city coverage
+
+The 5-inch S3 device resolves manual or automatic coordinates before selecting a map. A fixed coordinate can start without online geocoding. The regional layer below takes priority. Elsewhere the renderer selects up to 12 labels from a local index. Population ordering, distance, ASCII glyph support, collision checks and the screen edge determine visibility. No global roads, borders or terrain. A public IP centered elsewhere can show different cities. A blank scope is valid when no nearby city is available. The RAM-only demo omits the expanded index.
+
+Rebuild with Python and geonamescache 3.0.2 using `python3 tools/pack_cities.py`. The 9,103 entries are adapted from [GeoNames](https://www.geonames.org/export/) cities15000 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Filter US records and international places with population at least 100,000, remove combining marks and unsupported names, quantize coordinates and prioritize by population. Keep source notices on About and in the package. No extra map requests or local history.
+
 ## RC11 implementation
 
 
