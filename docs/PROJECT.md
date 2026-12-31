@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · Personal use and RC21
+
+Prioritize personal use and product quality. No immediate sales plan. Consider noncommercial code and services when their terms permit this use. Record obligations in the [license register](LICENSES.md) and check publication rights independently of sales. [RC21](RC21.md) targets LCD handoff and GT911 stalls. Keep RC20 rollback support and RC16 on main.
+
 ## December 31, 2026 · RC20
 
 Occasional pauses remain on RC19 hardware. [RC20](RC20.md) measures LCD repeats, retains clean background tiles and separates the display and network tasks. Keep the release on experimental/lvgl-s3. Collect About readings before attributing the issue to hardware or making further timing changes.
