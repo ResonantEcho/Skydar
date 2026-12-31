@@ -32,7 +32,12 @@ int main() {
     assert(!resolve("95359") && !resolve("Modesto, WA"));
     result=R"({"results":[)"+il+","+ca+"]}";
     assert(!resolve("Modesto"));
-    assert(resolve(" Modesto , ca ") && lat==37.6);
+    int before=calls;
+    assert(resolve(" Modesto , ca ") && lat==37.63910 && lon==-120.99688);
+    assert(live::resolve("Escalon, California",lat,lon,city,sizeof city,true));
+    assert(lat==37.79781 && lon==-120.99792);
+    assert(!live::resolve("95358",lat,lon,city,sizeof city,true));
+    assert(calls==before);
     assert(resolve("Modesto, Illinois") && lat==39.5);
     assert(!live::resolve("Modesto, CA",lat,lon,city,4));
     assert(!std::strcmp(city,"Modesto, IL") && lat==39.5);

@@ -3,6 +3,7 @@
 #include <cstdio>
 namespace live {
 struct Snapshot {
+    double lat=0,lon=0;
     skydar::Conditions data{};
     skydar::Frame tracks{};
     int64_t fetched=0;

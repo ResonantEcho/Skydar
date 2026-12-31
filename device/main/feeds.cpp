@@ -86,6 +86,7 @@ void worker(void*) {
                 publish(id);
                 continue;
             }
+            working.lat=lat; working.lon=lon;
             working.status=nullptr;
             if(!publish(id)) continue;
         }
@@ -141,7 +142,11 @@ void change(const char* location) {
     ++revision;
     std::snprintf(query,sizeof query,"%s",location);
     published={};
-    if(*query) published.status="Syncing clock";
+    if(*query) {
+        char label[48];
+        resolve(query,published.lat,published.lon,label,sizeof label,true);
+        published.status="Syncing clock";
+    }
     xSemaphoreGive(lock);
 }
 void selectSource(bool personal) {

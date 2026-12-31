@@ -1,3 +1,4 @@
+#include "../../hosyond/main/valley_places.h"
 #include "live.h"
 #include "cJSON.h"
 #include <cmath>
@@ -50,7 +51,7 @@ bool safeJson(const char* text) {
 }
 }
 
-bool resolve(const char* input,double& lat,double& lon,char* city,size_t cap) {
+bool resolve(const char* input,double& lat,double& lon,char* city,size_t cap,bool localOnly) {
     if(!input || !city || cap<2 || strnlen(input,65)>64) return false;
     char local[65];
     std::strcpy(local,input);
@@ -78,6 +79,16 @@ bool resolve(const char* input,double& lat,double& lon,char* city,size_t cap) {
         region=state(suffix);
         if(!region) return false;
     }
+    // A state qualifier avoids silently relocating ambiguous names.
+    if(region && !strncmp(region,"CA",2)) {
+        for(const auto& p:valley::places) if(!strcasecmp(term,p.name)) {
+            if(std::strlen(p.name)+5>cap) return false;
+            std::snprintf(city,cap,"%s, CA",p.name);
+            lat=p.lat; lon=p.lon;
+            return true;
+        }
+    }
+    if(localOnly) return false;
     char query[193];
     char* p=query;
     for(const unsigned char* c=reinterpret_cast<unsigned char*>(term);*c;++c) {

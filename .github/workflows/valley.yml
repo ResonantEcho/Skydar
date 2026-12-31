@@ -1,8 +1,6 @@
 name: California geography
 on:
   workflow_dispatch:
-  push:
-    paths: ['tools/valley_data.py','.github/workflows/valley.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +13,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install pyshp==2.3.1 shapely==2.1.2
       - run: python3 tools/valley_data.py
+      - run: python3 tools/pack_valley.py
       - uses: actions/upload-artifact@v6
         with:
           name: valley

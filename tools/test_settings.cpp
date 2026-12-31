@@ -130,6 +130,30 @@ int main(){
     m.fetched=m.data.weatherTime=m.data.airTime=std::time(nullptr);
     m.tracks.rangeNm=100;
     m.tracks.snapshotAge=0;
+    m.lat=37.63910; m.lon=-120.99688;
+    draw();assert(valley::layer.mask && valley::layer.count>=2);
+    tapAt(315,25);assert(!showMap);
+    tapAt(315,25);assert(showMap);
+    for(int range:{25,50,100}) {
+        skydar::Frame check{};
+        check.rangeNm=range;
+        for(int i:{0,1}) {
+            const auto& city=valley::places[i];
+            valley::Center center{city.lat,city.lon};
+            const auto& other=valley::places[1-i];
+            auto pt=center.project(other.lat,other.lon,range);
+            check.count=0;
+            assert(skydar::add(check,city.lat,city.lon,other.lat,other.lon,0,0,"MAP",1000));
+            assert(check.targets[0].x==pt.x && check.targets[0].y==pt.y);
+            std::memset(image,0,sizeof image);
+            assert(valley::layer.paint(testCanvas,center,range));
+            for(int y=0;y<480;y++) for(int x=0;x<800;x++)
+                assert(!image[y*800+x] || valley::inside(x,y,210));
+        }
+    }
+    m.lat=m.lon=0;
+    assert(!valley::layer.paint(testCanvas,{0,0},25));
+    draw();tapAt(315,25);assert(showMap);
     assert(skydar::add(m.tracks,0,0,0,0.6,45,1,"TEST",2000,"abc123"));
     draw(); assert(ui.radar.f.count==0);
     tapAt(530,411);assert(!ui.radar.f.count && !ui.radar.f.demo);

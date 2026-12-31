@@ -39,6 +39,7 @@ void apply() {
     light();
 }
 live::Snapshot feed;
+bool showMap=true;
 void refreshData(int64_t clock) {
     live::read(feed);
     ui.data=feed.data;
@@ -347,6 +348,8 @@ extern "C" void release_touch(int x,int y,int u,int v) {
         }
     } else if(screen==Home) {
         if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?42:65)) go(About);
+        else if(click && ui.page==skydar::Radar && inside(u,v,270,5,90,44) &&
+                valley::Center{feed.lat,feed.lon}.covered()) showMap=!showMap;
         else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
             if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) go(Spotlight);
         } else if((ui.page==skydar::Radar && ((click && inside(u,v,492,0,172,49)) || (swipe && dx<0))) ||
@@ -402,7 +405,13 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
         const auto* model=ui.page==skydar::Radar?specs::selected(ui.radar):nullptr;
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr,personal);
+        valley::Center center{feed.lat,feed.lon};
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr,personal,showMap?&center:nullptr);
+        if(ui.page==skydar::Radar && center.covered()) {
+            bool active=showMap && valley::layer.mask;
+            glass(c,273,7,84,38,10,active?aqua:muted);
+            c.center(315,16,active?"Map on":"Map off",16,active?aqua:ice);
+        }
         if(ui.page==skydar::Radar) {
             if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) {
 
