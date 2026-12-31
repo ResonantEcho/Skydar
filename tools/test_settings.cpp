@@ -172,6 +172,10 @@ int main(){
         assert(valley::layer.paint(testCanvas,center,25));
         for(int i=0;i<800*480;i++) assert(image[i]!=testCanvas.ink(0x287eaf));
     }
+    for(const auto& city:valley::cities) {
+        valley::Center c{city.lat*.0001,city.lon*.0001};
+        if(!c.covered()) assert(valley::layer.prepare(c,25));
+    }
     m.lat=m.lon=0;
     assert(!valley::layer.paint(testCanvas,{0,0},25));
     draw();tapAt(61,444);assert(showMap);

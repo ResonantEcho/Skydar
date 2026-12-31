@@ -75,8 +75,10 @@ struct Layer {
     void place(Point p,const char* name,bool focus) {
         if(count>=12 || !inside(p.x,p.y,194)) return;
         int w=Canvas::width(name,16);
-        for(int x:{p.x+11,p.x-w-11}) {
-            int y=p.y-10;
+        // Long names can straddle the meridian above their marker.
+        for(int option=0;option<3;++option) {
+            int x=option==0?p.x+11:option==1?p.x-w-11:p.x-w/2;
+            int y=p.y-(option==2?34:10);
             if(!inside(x,y,198) || !inside(x+w,y,198) ||
                !inside(x,y+21,198) || !inside(x+w,y+21,198)) continue;
             bool ok=true;
@@ -140,7 +142,7 @@ struct Layer {
         }
         for(int i=0;i<count;i++) {
             auto& l=labels[i];
-            if(l.x<right && l.x+l.w>left && std::abs(l.p.y-ySelected)<34) continue;
+            if(l.x<right && l.x+l.w>left && std::abs(l.y+10-ySelected)<34) continue;
             c.disk(l.p.x,l.p.y,3,l.focus?0xffca72:0x98b6c5);
             c.text(l.x+1,l.y+1,l.text,16,0x071423);
             c.text(l.x,l.y,l.text,16,l.focus?0xffdf9b:0xa4bfcd);
