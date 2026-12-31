@@ -12,6 +12,8 @@ Keep Radar as the default screen. Retain Traffic Board, Aircraft Spotlight, Weat
 
 For the future P4, plan a geographic map with offline caching, airport and city labels, adjustable opacity, and a radar-only switch. Evaluate licensed aircraft images and additional model specifications, JPEG decoding, accelerated drawing, and optional microSD for assets. Benchmark memory and LCD bandwidth on the actual board. Keep the provider, metadata, rendering and hardware driver layers separate.
 
+[Geographic radar and precipitation research](docs/MAP-RESEARCH.md) records candidate data sources and prototype checks.
+
 ## RC10 handoff
 
 See [installation and tests](docs/RC.md). Verify the active board on USB, personal-mode refresh over HTTPS, power cycling back to Standard, touch during refresh, long-run memory and callback latency. Verify signed updates and credential protection before production. The earlier sections below record prior decisions.
