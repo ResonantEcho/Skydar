@@ -1,0 +1,21 @@
+name: California geography
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/valley_data.py','.github/workflows/valley.yml']
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install pyshp==2.3.1 shapely==2.1.2
+      - run: python3 tools/valley_data.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: valley
+          path: valley.txt
