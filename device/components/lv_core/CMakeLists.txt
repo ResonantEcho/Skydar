@@ -1,0 +1,6 @@
+set(LV_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/lvgl")
+file(GLOB_RECURSE LV_SRC "${LV_ROOT}/src/*.c")
+list(FILTER LV_SRC EXCLUDE REGEX "/src/drivers/")
+idf_component_register(SRCS ${LV_SRC} INCLUDE_DIRS "." "${LV_ROOT}")
+target_compile_definitions(${COMPONENT_LIB} PUBLIC LV_KCONFIG_IGNORE LV_CONF_INCLUDE_SIMPLE)
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error)

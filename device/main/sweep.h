@@ -37,6 +37,10 @@ struct Sweep {
         const float dx=std::sin(a),dy=-std::cos(a);
         const float tx=std::sin(a-0.48869219f),ty=-std::cos(a-0.48869219f);
         const auto glow=c.ink(0x16d7b4), edge=c.ink(0x8dffef);
+        // Q12 projection keeps the inner loop integer-only. At radius 208
+        // the scaled fade numerator remains below INT32_MAX.
+        const int qx=std::lround(dx*4096),qy=std::lround(dy*4096);
+        const int red=c.night?13:10,green=c.night?960:1216,blue=c.night?7:24;
         for(int y=-radius;y<=radius;y++) {
             auto& row=rows[y+radius];
             row.n=0;
@@ -57,24 +61,21 @@ struct Sweep {
             if(used+n>capacity) ready=false;
             if(ready) {
                 row={short(240+lo),short(n)};
-                std::memcpy(saved.get()+used,dst,n*2);
-                used+=n;
             }
-            float d=lo*dy-y*dx;
-            for(int x=lo;x<=hi;x++,dst++,d+=dy) {
-                // Leave bright symbols, labels and the home marker intact.
+            auto original=ready?saved.get()+used:nullptr;
+            if(ready) used+=n;
+            int d=lo*qy-y*qx,along=lo*qx+y*qy;
+            for(int x=lo;x<=hi;x++,dst++,d+=qy,along+=qx) {
                 uint16_t pixel=*dst;
-                if((pixel>>11)>=(c.night?13:10) || (pixel&2016)>=(c.night?960:1216) ||
-                   (pixel&31)>(c.night?7:24) || x*x+y*y<=81) continue;
-                float along=x*dx+y*dy;
-                if(along<=0) continue;
-                float distance=std::abs(d);
-                if(distance<1.3f) {
-                    unsigned opacity=unsigned(std::min(32.f,(1.3f-distance)*32.f));
-                    *dst=blend(pixel,edge,opacity);
-                } else {
-                    float fade=std::max(0.f,1.f-1.88073f*d/along);
-                    *dst=blend(pixel,glow,unsigned(19.f*fade*fade));
+                if(original) *original++=pixel;
+                if((pixel>>11)>=red || (pixel&2016)>=green || (pixel&31)>blue ||
+                   along<=0 || x*x+y*y<=81) continue;
+                int distance=std::abs(d);
+                if(distance<5325) {
+                    *dst=blend(pixel,edge,std::min(32,(5325-distance)>>7));
+                } else if(d>0) {
+                    int fade=256-(481*d)/along;
+                    if(fade>0) *dst=blend(pixel,glow,(19*fade*fade)>>16);
                 }
             }
         }
@@ -88,10 +89,25 @@ struct Frame {
     double lat=0,lon=0;
     bool night=false,online=false,personal=false,mapped=false,metric=false;
     char status[80]{};
+    bool agesChanged=false;
     bool reuse(Canvas& c,const skydar::Frame& f,int index,int temperature,double a,double b,
                bool connected,bool source,bool map,bool celsius,const char* message) {
         if(!message) message="";
-        bool same=sweep.ready && buffer==c.pixels && night==c.night && selected==index &&
+        // An age tick affects only the two badges unless a symbol goes stale.
+        agesChanged=false;
+        bool crossed=false;
+        if(sweep.ready && f.snapshot && traffic.snapshot && traffic.count==f.count) {
+            agesChanged=traffic.snapshotAge!=f.snapshotAge;
+            traffic.snapshotAge=f.snapshotAge;
+            for(int i=0;i<f.count;i++) {
+                auto& old=traffic.targets[i].ageSec;
+                auto age=f.targets[i].ageSec;
+                if((old>180)!=(age>180)) crossed=true;
+                if(i==index && old!=age) agesChanged=true;
+                old=age;
+            }
+        }
+        bool same=!crossed && sweep.ready && buffer==c.pixels && night==c.night && selected==index &&
             temp==temperature && lat==a && lon==b && online==connected && personal==source &&
             mapped==map && metric==celsius && !std::strcmp(status,message) &&
             !std::memcmp(&traffic,&f,sizeof f);

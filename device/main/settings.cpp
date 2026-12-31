@@ -10,6 +10,7 @@
 #include "preferences.h"
 #include "station.h"
 #include "visuals.h"
+#include "lv_controls.h"
 
 namespace {
 using namespace sky;
@@ -162,6 +163,9 @@ void drawSettings(Canvas& c) {
         header(c,"Settings");
         const char* labels[]={"Wi-Fi","Location","Display and units","System reset"};
         const char* values[]={radio.state==net::Online?radio.ip:"Network setup",*pref.location?pref.location:"City, ZIP or coordinates","Range, brightness, timeout","Clear network and settings"};
+#ifdef SKYDAR_LVGL
+        if(!lvmenu::rows.draw(c,labels,values))
+#endif
         for(int i=0;i<4;i++) {
             int y=98+i*76;
             c.round(20,y,760,66,15,0x122940);
@@ -439,6 +443,10 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(ui.page==skydar::Radar && cache.reuse(c,ui.radar.f,selected,
             ui.data.weatherTime?ui.data.temp:-999,feed.lat,feed.lon,radio.state==net::Online,
             personal,showMap,pref.celsius,status)) {
+            if(cache.agesChanged) {
+                sky::ageBadge(c,ui.radar.f);
+                sky::positionAge(c,ui.radar.f,selected);
+            }
             cache.sweep.paint(c,sky::sweep(ms));
             return;
         }

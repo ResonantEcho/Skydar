@@ -62,6 +62,23 @@ inline bool radarControls(skydar::Station& ui,int u,int v) {
     return true;
 }
 
+inline void ageBadge(Canvas& c,const skydar::Frame& f) {
+    char t[40];
+    if(f.snapshotAge>=0) std::snprintf(t,sizeof t,"%d s ago",f.snapshotAge);
+    else std::snprintf(t,sizeof t,"No data");
+    glass(c,366,14,100,27,10);
+    c.center(416,19,t,16,f.snapshotAge<0 || f.snapshotAge>180?gold:aqua);
+}
+
+inline void positionAge(Canvas& c,const skydar::Frame& f,int selected) {
+    if(selected<0) return;
+    char t[40];
+    const auto& p=f.targets[selected];
+    c.box(500,265,280,22,0x152435);
+    std::snprintf(t,sizeof t,"Position age  %.0f s",p.ageSec);
+    c.center(640,267,t,16,p.ageSec>180?coral:muted);
+}
+
 inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bool metric,const char* status=nullptr,const char* model=nullptr,bool personal=false,const valley::Center* map=nullptr) {
     auto& f=ui.f;
     int selected=skydar::hdSelected(f,ui.key);
@@ -132,10 +149,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
     }
     brand(c,30,28);
     if(f.snapshot) {
-        if(f.snapshotAge>=0) std::snprintf(t,sizeof t,"%d s ago",f.snapshotAge);
-        else std::snprintf(t,sizeof t,"No data");
-        glass(c,366,14,100,27,10);
-        c.center(416,19,t,16,f.snapshotAge<0 || f.snapshotAge>180?gold:aqua);
+        ageBadge(c,f);
     } else {
         c.round(398,14,68,27,13,0x3e3026); c.center(432,19,"DEMO",16,gold);
     }
@@ -190,8 +204,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
             c.text(x+11,y+35,t,Canvas::width(t,21)>121?17:21,ice);
         }
         if(f.snapshot) {
-            std::snprintf(t,sizeof t,"Position age  %.0f s",p.ageSec);
-            c.center(640,267,t,16,p.ageSec>180?coral:muted);
+            positionAge(c,f,selected);
         }
     } else {
         c.disk(640,135,44,0x203c5f); plane(c,640,135,35,aqua);

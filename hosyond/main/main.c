@@ -2,6 +2,10 @@
 #ifdef SKYDAR_DEVICE
 void device_init(void);
 void display_ready(void);
+unsigned frame_interval_us(void);
+#ifndef SKYDAR_PERF
+#define SKYDAR_PERF 1
+#endif
 #endif
 #include "esp_err.h"
 #include "esp_timer.h"
@@ -14,6 +18,38 @@ void release_touch(int x,int y,int u,int v);
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/i2c_master.h"
+
+#if defined(SKYDAR_DEVICE) && SKYDAR_PERF
+#include "esp_heap_caps.h"
+// Measure successful submissions on the producer task, never in the LCD ISR.
+// The first completion anchors a window. Each later one adds a complete gap.
+static void radar_perf(int64_t begin, int64_t done, unsigned interval_us) {
+    static int64_t start, previous, total;
+    static unsigned frames, peak, longest, slow;
+    if (interval_us != 25000 || !previous) {
+        start = previous = interval_us == 25000 ? done : 0;
+        total = frames = peak = longest = slow = 0;
+        return;
+    }
+    unsigned gap = (unsigned)(done - previous);
+    unsigned render = (unsigned)(done - begin);
+    previous = done;
+    frames++;
+    total += render;
+    if (render > peak) peak = render;
+    if (gap > longest) longest = gap;
+    if (gap > 50000) slow++;
+    int64_t elapsed = done - start;
+    if (elapsed < 10000000) return;
+    unsigned tenths = (unsigned)((frames * 10000000LL + elapsed/2) / elapsed);
+    unsigned ram = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024;
+    unsigned psram = heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) / 1024;
+    printf("SKYDAR PERF fps=%u.%u mean_us=%u peak_us=%u gap_us=%u gt50ms=%u ram_KiB=%u psram_KiB=%u\n",
+           tenths/10, tenths%10, (unsigned)(total/frames), peak, longest, slow, ram, psram);
+    start = done;
+    total = frames = peak = longest = slow = 0;
+}
+#endif
 
 static unsigned le16(const uint8_t *b) {
     return b[0] | ((unsigned)b[1] << 8);
@@ -99,8 +135,12 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
         int64_t now=esp_timer_get_time();
         if(now>=next && present((unsigned)((now-start)/1000))) {
 #ifdef SKYDAR_DEVICE
-            extern unsigned frame_interval_us(void);
-            next=now+frame_interval_us();
+            unsigned interval=frame_interval_us();
+            // The LCD releases the next radar buffer at the scan boundary.
+            next=interval==25000 ? now : now+interval;
+#if SKYDAR_PERF
+            radar_perf(now,esp_timer_get_time(),interval);
+#endif
 #else
             next=now+150000;
 #endif
