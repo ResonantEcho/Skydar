@@ -1,0 +1,22 @@
+name: LVGL source verification
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/lvgl-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: lvgl/lvgl
+          ref: c033a98afddd65aaafeebea625382a94020fe4a7
+          persist-credentials: false
+          sparse-checkout: src
+      - run: tar czf lvgl-source.tar.gz src lvgl.h lv_version.h lv_conf_template.h LICENCE.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lvgl-source
+          path: lvgl-source.tar.gz
