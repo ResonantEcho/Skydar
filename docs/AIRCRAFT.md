@@ -1,6 +1,8 @@
 # Aircraft reference cards
 
-Skydar matches the active provider’s aircraft field `t` to the local table in [specs.h](../device/main/specs.h). The type code is optional. A missing, invalid or unsupported type leaves the aircraft visible with its regular flight data. Never infer a model from a callsign. The lookup needs no extra requests.
+Radar and Spotlight resolve the provider's optional aircraft type field (`t`) offline. RC12 normalizes ASCII lowercase letters before validating a maximum of four alphanumeric characters. It checks the 12 [reference cards](../device/main/specs.h) and then 148 [name-only entries](../device/main/type_names.h). Type designators describe families. Never infer a flight's exact variant, engine, operator or other missing data. See the [FAA designator reference](https://www.faa.gov/documentLibrary/media/Order/2024-04-29_FAA_Order_JO_7360.1J_Aircraft_Type_Designators--post.pdf).
+
+B752 displays Boeing 757-200 and C750 displays Cessna Citation X. Unrecognized codes show Unknown model. Missing or invalid values show Model unavailable. Spotlight and the traffic board retain valid codes for identification. Model specs remains available only for detailed cards. Add new labels in ASCII sort order. The settings test checks all names for sort order, collisions with detailed cards, lookup and fit.
 
 ## Spotlight
 

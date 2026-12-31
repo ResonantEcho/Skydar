@@ -1,6 +1,10 @@
-# Skydar 1.0.0-rc.11 • Hosyond 5-inch
+# Skydar 1.0.0-rc.12 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC12 aircraft names
+
+Radar and More Info recognize 160 type designators locally. The 12 full specification cards remain separate. See [aircraft lookup](AIRCRAFT.md) for details.
 
 ## RC11 offline geography
 
@@ -53,21 +57,21 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 * 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9 or RC10 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10 or RC11 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc11.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc12.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc11
-caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
+cd ~/Downloads/skydar-hosyond-rc12
+caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-210 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9 or RC10 app. They save the verified app beside factory.bin. Use the new RC11 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10 or RC11 app. They save the verified app beside factory.bin. Use the new RC12 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc11/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc12/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
 ```
 
 ## First boot
@@ -85,6 +89,12 @@ Connecting with a saved location enables external requests automatically. [Open-
 Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
+
+RC12 [device build and host tests](https://github.com/ResonantEcho/Skydar/actions/runs/52922513072) passed on 2055bbfff93abf9220707fc12e06279f4b387f38. Verified simulated B752 and C750 taps on Radar and Spotlight, all 33 Python tests, private RC11 weather payload reuse, ESP checksum and digest, plus simulated RC11 upgrade and rollback with both actual images. Physical board verification pending.
+
+RC12 application 2,014,096 bytes, SHA-256 `20adac4ae93a2c03b9e73c8b07777655ce6f8736488d02ad7d6c90a09601c87d`. Private ZIP SHA-256 `92ad2bf588ddc7403667f3d838d1a93f46aa322f1d48bd7659c2aba1864850b3`.
+
+### RC11
 
 RC11 [device and host checks](https://github.com/ResonantEcho/Skydar/actions/runs/52884033742) and [RAM station](https://github.com/ResonantEcho/Skydar/actions/runs/52884033734) passed at 435cd150e81e57305089c2ffcac8c68a16f5a5d5. Verified the private RC10 weather payload, ESP image digest and checksum, 32 Python tests, simulated RC10 update and rollback with both release binaries, and rendered both weather paths on host. The device projection was checked at all three ranges. A separate host sweep of 648 in-range city comparisons measured at most two pixels of rounding per axis. Physical performance and touch remain untested for RC11.
 
