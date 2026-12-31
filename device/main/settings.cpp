@@ -1,4 +1,6 @@
 #include "spotlight.h"
+#include "sweep.h"
+#include "legend.h"
 #include "traffic_board.h"
 #include "feeds.h"
 #include <ctime>
@@ -11,7 +13,7 @@
 
 namespace {
 using namespace sky;
-enum Screen { Home, Traffic, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Locate, Options, Forget, Reset, Save };
+enum Screen { Home, Traffic, Legend, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Locate, Options, Forget, Reset, Save };
 Screen screen=Home;
 bool personal=live::defaultPersonal;
 skydar::Station ui;
@@ -124,12 +126,12 @@ void button(Canvas& c,int x,int y,int w,const char* label,bool on=false) {
     c.center(x+w/2,y+16,label,16,on?bg:ice);
 }
 void gear(Canvas& c) {
-    c.round(744,6,50,46,12,0x213852);
+    c.round(744,3,50,39,12,0x213852);
     for(int k=0;k<8;k++){
         float a=k*0.78539816f;
-        c.disk(769+int(12*std::sin(a)),29+int(12*std::cos(a)),3,ice);
+        c.disk(769+int(12*std::sin(a)),22+int(12*std::cos(a)),3,ice);
     }
-    c.disk(769,29,12,ice); c.disk(769,29,6,0x213852);
+    c.disk(769,22,12,ice); c.disk(769,22,6,0x213852);
 }
 void header(Canvas& c,const char* title) {
     c.box(0,0,800,480,bg);
@@ -341,7 +343,7 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
     int dx=u-x;
     bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
-    if(screen==About) {
+    if(screen==About || screen==Legend) {
         if(click || swipe) go(Home);
     } else if(screen==Spotlight) {
         if(swipe || (click && inside(u,v,14,12,124,48))) go(Home);
@@ -372,7 +374,8 @@ extern "C" void release_touch(int x,int y,int u,int v) {
         if(click && inside(u,v,0,0,164,ui.page==skydar::Radar?42:65)) go(About);
         else if(click && ui.page==skydar::Radar && inside(u,v,mapX,mapY,mapW,mapH) &&
                 valley::layer.prepare({feed.lat,feed.lon},ui.radar.f.rangeNm)) showMap=!showMap;
-        else if(click && ui.page==skydar::Radar && inside(u,v,700,51,90,45)) {
+        else if(click && ui.page==skydar::Radar && inside(u,v,364,422,104,45)) go(Legend);
+        else if(click && ui.page==skydar::Radar && inside(u,v,498,44,285,51)) {
             if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) go(Spotlight);
         } else if((ui.page==skydar::Radar && ((click && inside(u,v,trafficX,weatherY,navW,navH)) || (swipe && dx<0))) ||
            (ui.page==skydar::Weather && swipe && dx>0)) {
@@ -384,11 +387,14 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     } else if(click) tap(u,v);
 }
 extern "C" unsigned frame_interval_us() {
-    return screen==Home && ui.page==skydar::Radar && !asleep && !showIntro ? 40000u : 150000u;
+    return screen==Home && ui.page==skydar::Radar && !asleep && !showIntro ? 25000u : 150000u;
 }
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
     Canvas c{pixels,displayValues().night};
+    auto& cache=motion::frame(pixels);
+    if(showIntro || screen!=Home || ui.page!=skydar::Radar) cache.sweep.ready=false;
+    if(screen==Legend) {legend::draw(c);return;}
     if(showIntro && ms<intro::duration) {intro::draw(c,ms); return;}
     showIntro=false;
     net::read(radio);
@@ -430,7 +436,13 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         int selected=ui.page==skydar::Radar?skydar::hdSelected(ui.radar.f,ui.radar.key):-1;
         const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         valley::Center center{feed.lat,feed.lon};
-        sky::draw(c,ui,sky::sweep(ms),pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
+        if(ui.page==skydar::Radar && cache.reuse(c,ui.radar.f,selected,
+            ui.data.weatherTime?ui.data.temp:-999,feed.lat,feed.lon,radio.state==net::Online,
+            personal,showMap,pref.celsius,status)) {
+            cache.sweep.paint(c,sky::sweep(ms));
+            return;
+        }
+        sky::draw(c,ui,-1.f,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
         if(ui.page==skydar::Radar && !std::strcmp(pref.location,live::autoLocation)) {
             char estimate[48];
             std::snprintf(estimate,sizeof estimate,"%s",*feed.city?feed.city:"IP estimate");
@@ -444,12 +456,8 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             c.center(mapX+59,mapY+13,showMap?"Map on":"Map off",16,showMap?aqua:ice);
         }
         if(ui.page==skydar::Radar) {
-            if(skydar::hdSelected(ui.radar.f,ui.radar.key)>=0) {
-
-                glass(c,700,52,90,44,10,aqua,0x174e51,0x153739);
-                c.center(745,64,"More Info",16,aqua);
-            }
-            c.box(674,8,114,37,0x19283b);
+            cache.sweep.paint(c,sky::sweep(ms));
+            c.box(674,8,114,34,0x19283b);
             c.disk(683,26,5,radio.state==net::Online?aqua:muted);
             c.text(693,17,"Wi-Fi",16,ice);
         } else {

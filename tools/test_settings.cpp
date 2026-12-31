@@ -67,6 +67,12 @@ int main(){
         last=entry.code;
     }
     assert(Canvas::width("More Info",16)<=82);
+    static_assert(sky::targetColor(9999,false,false)==sky::aqua);
+    static_assert(sky::targetColor(10000,false,false)==0x61b5ff);
+    static_assert(sky::targetColor(29999,false,false)==0x61b5ff);
+    static_assert(sky::targetColor(30000,false,false)==sky::violet);
+    static_assert(sky::targetColor(30000,true,false)==sky::gold);
+    static_assert(sky::targetColor(30000,true,true)==sky::coral);
     assert(Canvas::width("000",21)==39 && Canvas::width("M",17)==10);
     assert(Canvas::width("100,000 ft",17)<=121);
     static_assert(sky::miles(25)>28.76 && sky::miles(25)<28.77);
@@ -81,6 +87,23 @@ int main(){
     // Day and night effects animate inside the landscape only.
     static uint16_t before[800*480];
     Canvas testCanvas{image};
+    // Every sweep angle must cleanly restore the original scope on each buffer.
+    static uint16_t second[800*480];
+    for(bool night:{false,true}) {
+        static motion::Sweep sweeps[2];
+        Canvas frames[2]={{image,night},{second,night}};
+        std::fill_n(before,800*480,frames[0].ink(0x102b3b));
+        for(auto& frame:frames) std::memcpy(frame.pixels,before,sizeof before);
+        for(unsigned i=0;i<800;i++) {
+            auto& frame=frames[i%2];
+            auto& sweep=sweeps[i%2];
+            sweep.paint(frame,sky::sweep(i*25));
+            assert(sweep.ready && sweep.used>9500 && sweep.used<14000);
+            assert(std::memcmp(frame.pixels,before,sizeof before)!=0);
+            sweep.restore(frame);
+            assert(!std::memcmp(frame.pixels,before,sizeof before));
+        }
+    }
     skydar::Station testWeather{};
     testWeather.page=skydar::Weather;
     for(int code:{0,1,2,3,45,48,51,57,61,65,67,71,75,77,80,82,85,86,95,96,99}) {
@@ -133,7 +156,7 @@ int main(){
     tapAt(65,26);assert(screen==About);draw();
     tapAt(400,200);assert(screen==Home && ui.page==skydar::Radar);
     tapAt(490,325);assert(ui.page==skydar::Radar);
-    assert(frame_interval_us()==40000 && sky::sweep(1)>0 && sky::sweep(10000)==0);
+    assert(frame_interval_us()==25000 && sky::sweep(1)>0 && sky::sweep(10000)==0);
     tapAt(600,298);assert(ui.page==skydar::Radar);
     tapAt(665,392);assert(ui.page==skydar::Weather);
     tapAt(45,440);assert(ui.page==skydar::Radar);
@@ -146,6 +169,8 @@ int main(){
     m.tracks.snapshotAge=0;
     m.lat=37.63910; m.lon=-120.99688;
     draw();assert(valley::layer.mask && valley::layer.count>=2);
+    tapAt(413,445);assert(screen==Legend && frame_interval_us()==150000);
+    tapAt(125,270);assert(screen==Home && ui.page==skydar::Radar);
     tapAt(315,25);assert(showMap);
     tapAt(61,444);assert(!showMap);
     tapAt(61,444);assert(showMap);
@@ -190,7 +215,7 @@ int main(){
     release_touch(400,200,200,200);draw();assert(screen==Home && ui.page==skydar::Weather);
     release_touch(200,200,400,200);draw();assert(screen==Traffic);
     tapAt(52,26);assert(screen==Home && ui.page==skydar::Radar);
-    tapAt(745,70);assert(screen==Spotlight);
+    tapAt(515,70);assert(screen==Spotlight);
     tapAt(680,30);assert(screen==Spotlight);
     m.fetched-=301;draw();assert(screen==Spotlight && !ui.radar.key[0]);
     m.fetched+=301;draw();assert(!ui.radar.key[0]);

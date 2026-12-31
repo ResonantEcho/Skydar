@@ -89,7 +89,13 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
     unsigned failures=0;
     int64_t retry=0;
     while (esp_timer_get_time() < end) {
+#ifdef SKYDAR_DEVICE
+        // Keep touch polling independent of LCD buffer availability.
+        static int64_t poll_at;
+        delay_ms(2);
+#else
         delay_ms(10);
+#endif
         int64_t now=esp_timer_get_time();
         if(now>=next && present((unsigned)((now-start)/1000))) {
 #ifdef SKYDAR_DEVICE
@@ -99,6 +105,10 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
             next=now+150000;
 #endif
         }
+#ifdef SKYDAR_DEVICE
+        if(now<poll_at) continue;
+        poll_at=now+10000;
+#endif
         if(now<retry) continue;
         uint8_t data[6];
         rc = i2c_master_transmit_receive(dev, reg, sizeof reg, data, sizeof data, 100);
