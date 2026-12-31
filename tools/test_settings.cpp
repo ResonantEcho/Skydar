@@ -5,7 +5,8 @@ namespace live {
 Snapshot mock;
 void start(const char*) {}
 void change(const char*) {mock={};}
-void selectSource(bool) {mock.tracks={};mock.fetched=0;}
+bool activePersonal=defaultPersonal;
+void selectSource(bool value) {activePersonal=value;mock.tracks={};mock.fetched=0;}
 void read(Snapshot& out){out=mock;}
 }
 namespace net {
@@ -217,8 +218,10 @@ int main(){
     refreshData(m.fetched+3601);assert(!ui.data.weatherTime && ui.data.airTime);
     refreshData(m.fetched+10801);assert(!ui.data.airTime);
     tapAt(765,33);assert(screen==Menu);capture();
+    tapAt(160,430);assert(screen==Sources && personal && live::activePersonal);
+    tapAt(400,122);assert(screen==Menu && !personal && !live::activePersonal && !m.tracks.count);
     tapAt(160,430);assert(screen==Sources && !personal);
-    tapAt(400,238);assert(screen==Menu && personal && !m.tracks.count);
+    tapAt(400,238);assert(screen==Menu && personal && live::activePersonal && !m.tracks.count);
     tapAt(160,430);tapAt(400,122);assert(screen==Menu && !personal);
     tapAt(300,273);assert(screen==Options);
     assert(prefs::pwm==75);
@@ -238,6 +241,8 @@ int main(){
     tapAt(283,122);assert(screen==Menu && !asleep && prefs::pwm==5);
     tapAt(300,123);assert(screen==Wifi);
     tapAt(650,355);assert(screen==Forget && net::persisted);
-    tapAt(600,355);assert(!net::persisted);
+    tapAt(600,355);assert(!net::persisted && !personal);
+    go(Menu);tapAt(300,350);assert(screen==Reset);
+    tapAt(600,355);assert(screen==Wifi && personal && live::activePersonal);
 }
 

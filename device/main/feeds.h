@@ -2,6 +2,8 @@
 #include "live.h"
 #include <cstdio>
 namespace live {
+// Hosyond personal test firmware. Standard remains a session override.
+inline constexpr bool defaultPersonal=true;
 struct Snapshot {
     double lat=0,lon=0;
     skydar::Conditions data{};

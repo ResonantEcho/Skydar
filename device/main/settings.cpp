@@ -13,7 +13,7 @@ namespace {
 using namespace sky;
 enum Screen { Home, Traffic, Spotlight, Specs, Sources, About, Menu, Wifi, Networks, Name, Pass, Location, Options, Forget, Reset, Save };
 Screen screen=Home;
-bool personal=false;
+bool personal=live::defaultPersonal;
 skydar::Station ui;
 Keyboard keys;
 prefs::Values pref,edit;
@@ -162,11 +162,11 @@ void drawSettings(Canvas& c) {
     } else if(screen==Sources) {
         header(c,"Aircraft data source");
         button(c,24,100,750,"Standard   /   ADSB.lol   /   3 minutes",!personal);
-        c.text(36,167,"Default on startup. Uses a shared daily allowance per public IP.",16,muted);
-        button(c,24,215,750,"Personal   /   adsb.fi   /   15 seconds",personal);
+        c.text(36,167,"Until restart. Uses a shared daily allowance per public IP.",16,muted);
+        button(c,24,215,750,"Personal   /   adsb.fi   /   15 seconds   (default)",personal);
         c.text(36,281,"Personal, noncommercial use only. Higher data usage.",18,gold);
-        c.text(36,320,"Selecting Personal sends your rounded location to https://adsb.fi/",16,ice);
-        c.text(36,350,"until restart or a source change. Weather stays on Open-Meteo.",16,ice);
+        c.text(36,320,"Personal sends your rounded location to https://adsb.fi/",16,ice);
+        c.text(36,350,"Restart restores Personal. Weather stays on Open-Meteo.",16,ice);
         c.text(36,416,"Open-Meteo   /   CAMS   /   GeoNames",16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
@@ -294,7 +294,7 @@ void tap(int x,int y) {
         if(!net::forget()) {note="Wi-Fi busy. Try again.";return;}
         if(screen==Reset) {
             if(!prefs::reset()) {note="Could not clear preferences";return;}
-            pref={};apply();live::change("");personal=false;live::selectSource(false);
+            pref={};apply();live::change("");personal=live::defaultPersonal;live::selectSource(personal);
         }
         target[0]=0;go(Wifi);
     }

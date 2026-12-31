@@ -37,7 +37,7 @@ esp_err_t receive(esp_http_client_event_t* event) {
 SemaphoreHandle_t lock;
 char query[65]{};
 unsigned revision=0;
-bool personalMode=false;
+bool personalMode=defaultPersonal;
 Snapshot published,working;
 bool publish(unsigned id) {
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -49,7 +49,7 @@ bool publish(unsigned id) {
 void worker(void*) {
     static net::Status wifi;
     unsigned id=0;
-    bool personal=false;
+    bool personal=defaultPersonal;
     char location[65]{};
     double lat=0,lon=0;
     bool synced=false;
