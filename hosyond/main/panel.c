@@ -10,6 +10,12 @@ enum { WIDTH = 800, HEIGHT = 480 };
 static uint16_t *buffers[2];
 static atomic_int pending = -1;
 static int active;
+#ifdef SKYDAR_DEVICE
+static atomic_uint repeats;
+unsigned radar_repeats(void) {
+    return atomic_load_explicit(&repeats,memory_order_relaxed);
+}
+#endif
 
 extern void render_frame(uint16_t *pixels,unsigned ms);
 
@@ -29,6 +35,9 @@ static bool fill(esp_lcd_panel_handle_t panel, void *dst, int pos, int bytes, vo
             active = next;
             atomic_store_explicit(&pending,-1,memory_order_release);
         }
+#ifdef SKYDAR_DEVICE
+        else atomic_fetch_add_explicit(&repeats,1,memory_order_relaxed);
+#endif
     }
     memcpy(dst,buffers[active]+pos,bytes);
     return false;
@@ -64,3 +73,4 @@ esp_err_t start_rgb(void) {
     if (rc == ESP_OK) rc = gpio_set_level(2, 1);
     return rc;
 }
+

@@ -55,6 +55,40 @@ static void capture(){
 static void capture(){}
 #endif
 int main(){
+    {
+        timing::Meter meter;
+        meter.sample(true,1,2,0);
+        meter.sample(true,3,0xfffffff0u,0xffffffffu);
+        meter.path=timing::Update;
+        meter.sample(true,8,20,1);
+        assert(meter.last.frames==1 && meter.last.repeats==2 && meter.last.gap==36);
+        assert(meter.last.peaks[timing::Update]==12);
+        meter.sample(false,25,26,50);
+        assert(meter.last.frames==1);
+        for(unsigned i=0;i<3;++i) meter.sample(true,100+i*100,150+i*100,90);
+        assert(meter.last.frames==1 && !meter.last.repeats && meter.last.gap==100);
+    }
+    {
+        static uint16_t backing[Overlay::capacity*128];
+        static Overlay layer;
+        layer.saved=backing;
+        layer.reset();
+        Canvas tileCanvas{image,false,&layer};
+        for(int i=0;i<800*480;++i) image[i]=uint16_t(i);
+        for(int pass=0;pass<8;++pass) {
+            int y=pass%4<2?0:240;
+            tileCanvas.box(0,y,800,240,0xff00ff);
+            assert(layer.valid && layer.count==1500);
+            if(pass%2) assert(layer.copies==0);
+            layer.restore(image);
+            for(int i=0;i<800*480;++i) assert(image[i]==uint16_t(i));
+        }
+        layer.capture(image,0,0,800,480);
+        assert(!layer.valid && layer.count==Overlay::capacity);
+        layer.reset();
+        assert(layer.valid && !layer.count);
+        std::memset(image,0,sizeof image);
+    }
     assert(!std::strcmp(specs::nameFor("B752"),"Boeing 757-200"));
     assert(!std::strcmp(specs::nameFor("C750"),"Cessna Citation X"));
     assert(!std::strcmp(specs::nameFor("ZZZZ"),"Unknown model"));

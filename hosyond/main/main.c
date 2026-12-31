@@ -1,10 +1,13 @@
 // Shared Hosyond station driver. Device mode runs until reset.
+#include <stdbool.h>
 #ifdef SKYDAR_DEVICE
 void device_init(void);
 void display_ready(void);
 unsigned frame_interval_us(void);
+unsigned radar_repeats(void);
+void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated);
 #ifndef SKYDAR_PERF
-#define SKYDAR_PERF 1
+#define SKYDAR_PERF 0
 #endif
 #endif
 #include "esp_err.h"
@@ -138,6 +141,7 @@ static esp_err_t track(i2c_master_bus_handle_t bus) {
             unsigned interval=frame_interval_us();
             // The LCD releases the next radar buffer at the scan boundary.
             next=interval==25000 ? now : now+interval;
+            radar_sample(interval==25000,(unsigned)now,(unsigned)esp_timer_get_time(),radar_repeats());
 #if SKYDAR_PERF
             radar_perf(now,esp_timer_get_time(),interval);
 #endif

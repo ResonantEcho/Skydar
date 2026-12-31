@@ -12,9 +12,11 @@
 struct Overlay {
     static constexpr int capacity=1536;
     uint16_t* saved=nullptr;
-    uint16_t tiles[capacity]{};
-    bool marked[50*60]{};
-    int count=0;
+    // A positive slot is currently covered, a negative slot holds clean
+    // background from an earlier frame. Zero means no saved copy.
+    static constexpr int tileCount=50*60;
+    int16_t slots[tileCount]{};
+    int count=0,allocated=0,victim=0,copies=0;
     bool valid=false;
     void capture(uint16_t* pixels,int x,int y,int w,int h) {
         if(!valid || x>=800 || y>=480 || x+w<=0 || y+h<=0) return;
@@ -22,28 +24,44 @@ struct Overlay {
         for(int v=std::max(0,y)/8;v*8<bottom;v++)
             for(int u=std::max(0,x)/16;u*16<right;u++) {
                 int i=v*50+u;
-                if(marked[i]) continue;
+                if(slots[i]>0) continue;
                 if(count==capacity) { valid=false; return; }
-                marked[i]=true;
-                tiles[count]=i;
+                ++count;
+                if(slots[i]<0) {
+                    slots[i]=-slots[i];
+                    continue;
+                }
+                if(allocated<capacity) slots[i]=++allocated;
+                else {
+                    // count was below capacity. At least one clean slot
+                    // exists and can be recycled without losing an undo.
+                    while(slots[victim]>=0) victim=(victim+1)%tileCount;
+                    slots[i]=-slots[victim];
+                    slots[victim]=0;
+                    victim=(victim+1)%tileCount;
+                }
+                ++copies;
                 auto src=pixels+v*8*800+u*16;
-                auto dst=saved+128*count++;
+                auto dst=saved+128*(slots[i]-1);
                 for(int j=0;j<8;j++) std::memcpy(dst+j*16,src+j*800,32);
             }
     }
     void reset() {
-        std::memset(marked,0,sizeof marked);
+        std::memset(slots,0,sizeof slots);
+        allocated=victim=copies=0;
         count=0;
         valid=saved!=nullptr;
     }
     void restore(uint16_t* pixels) {
-        for(int k=0;k<count;k++) {
-            int i=tiles[k];
+        for(int i=0;i<tileCount;i++) {
+            if(slots[i]<=0) continue;
+            int k=slots[i]-1;
+            slots[i]=-slots[i];
             auto dst=pixels+(i/50)*8*800+(i%50)*16;
             auto src=saved+128*k;
             for(int j=0;j<8;j++) std::memcpy(dst+j*800,src+j*16,32);
         }
-        reset();
+        count=copies=0;
     }
 };
 

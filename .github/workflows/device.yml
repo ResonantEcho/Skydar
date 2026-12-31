@@ -66,6 +66,7 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           grep -qx 'CONFIG_SPIRAM_MODE_OCT=y' sdkconfig
+          grep -qx 'CONFIG_ESP_MAIN_TASK_AFFINITY_CPU1=y' sdkconfig
           grep -qx 'CONFIG_SPIRAM_XIP_FROM_PSRAM=y' sdkconfig
           cd build
           sha256sum skydar_device.bin > skydar_device.bin.sha256

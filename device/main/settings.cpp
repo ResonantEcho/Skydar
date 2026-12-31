@@ -11,6 +11,7 @@
 #include "station.h"
 #include "visuals.h"
 #include "lv_controls.h"
+#include "radar_stats.h"
 
 namespace {
 using namespace sky;
@@ -413,6 +414,9 @@ extern "C" void release_touch(int x,int y,int u,int v) {
 extern "C" unsigned frame_interval_us() {
     return screen==Home && ui.page==skydar::Radar && !asleep && !showIntro ? 25000u : 150000u;
 }
+extern "C" void radar_sample(bool radar,unsigned start,unsigned end,unsigned repeated) {
+    timing::meter.sample(radar,start,end,repeated);
+}
 extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
     Canvas c{pixels,displayValues().night};
@@ -440,7 +444,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         asleep=true;light();
         if(screen==Pass)go(Wifi);
     }
-    if(screen==About) {intro::draw(c,ms%intro::duration,true);return;}
+    if(screen==About) {intro::draw(c,ms%intro::duration,true);timing::meter.draw(c);return;}
     if(screen==Specs && reference) {specs::draw(c,*reference);return;}
     if(screen==Spotlight) {
         refreshData(std::time(nullptr));
@@ -466,6 +470,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(ui.page==skydar::Radar && cache.reuse(c,ui.radar.f,selected,
             ui.data.weatherTime?ui.data.temp:-999,feed.lat,feed.lon,radio.state==net::Online,
             personal,showMap,pref.celsius,status)) {
+            timing::meter.path=timing::Sweep;
             if(cache.agesChanged) {
                 sky::ageBadge(c,ui.radar.f);
                 sky::positionAge(c,ui.radar.f,selected);
@@ -475,6 +480,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         }
         const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         if(ui.page==skydar::Radar) {
+            timing::meter.path=cache.partial?timing::Update:timing::Full;
             sky::radar(c,ui.radar,-1.f,ui.data.weatherTime?ui.data.temp:-999,
                        pref.celsius,status,name,personal,showMap?&center:nullptr,
                        cache.overlay.valid?&cache.overlay:nullptr,cache.partial,cache.cards);

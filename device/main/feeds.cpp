@@ -173,7 +173,7 @@ void selectSource(bool personal) {
 void start(const char* location) {
     lock=xSemaphoreCreateMutex();
     change(location);
-    if(!lock || xTaskCreate(worker,"feeds",18432,nullptr,3,nullptr)!=pdPASS)
+    if(!lock || xTaskCreatePinnedToCore(worker,"feeds",18432,nullptr,3,nullptr,0)!=pdPASS)
         published.status="Restart display";
 }
 void read(Snapshot& out) {

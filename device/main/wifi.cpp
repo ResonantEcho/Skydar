@@ -237,7 +237,7 @@ bool enqueue(Action action,const char* ssid=nullptr,const char* pass=nullptr) {
 void start() {
     if(gate) return;
     gate=xSemaphoreCreateMutex();
-    if(!gate || xTaskCreate(worker,"wifi_mgr",6144,nullptr,4,nullptr)!=pdPASS)
+    if(!gate || xTaskCreatePinnedToCore(worker,"wifi_mgr",6144,nullptr,4,nullptr,0)!=pdPASS)
         display.state=Unavailable;
 }
 void read(Status& out) {
