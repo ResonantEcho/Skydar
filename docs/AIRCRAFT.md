@@ -2,7 +2,7 @@
 
 Radar and Spotlight resolve the provider's optional aircraft type field (`t`) offline. RC12 normalizes ASCII lowercase letters before validating a maximum of four alphanumeric characters. It checks the 12 [reference cards](../device/main/specs.h) and then 148 [name-only entries](../device/main/type_names.h). Type designators describe families. Never infer a flight's exact variant, engine, operator or other missing data. See the [FAA designator reference](https://www.faa.gov/documentLibrary/media/Order/2024-04-29_FAA_Order_JO_7360.1J_Aircraft_Type_Designators--post.pdf).
 
-B752 displays Boeing 757-200 and C750 displays Cessna Citation X. Unrecognized codes show Unknown model. Missing or invalid values show Model unavailable. Spotlight and the traffic board retain valid codes for identification. Model specs remains available only for detailed cards. Add new labels in ASCII sort order. The settings test checks all names for sort order, collisions with detailed cards, lookup and fit.
+B752 displays Boeing 757-200 and C750 displays Cessna Citation X. Unrecognized codes show Unknown model. Missing or invalid values show Model unavailable. Spotlight retains valid codes for identification. The traffic board displays the name below each callsign. Model specs remains available only for detailed cards. Add new labels in ASCII sort order. The settings test checks all names for sort order, collisions with detailed cards, lookup and fit.
 
 ## Spotlight
 
@@ -32,3 +32,9 @@ The previous 12 entries supplied only two fuel capacities and one maximum cruise
 ## Maintenance
 
 When adding types, verify the designator using the [FAA aircraft characteristics database](https://www.faa.gov/airports/engineering/aircraft_char_database), record the reference configuration and cite each manufacturer source. Keep jet thrust separate from piston engine horsepower. Test missing, malformed and unsupported type codes, card readability and selection after list refresh. The host UI test iterates the model catalog. The screen stays on the selected model reference during updates and refreshes traffic when the user returns to Radar.
+
+## Route feasibility, December 31, 2026
+
+RC14 has no route service. [ADSB.lol](https://github.com/adsblol/api) describes its routes as plausible. Check current endpoint availability, quotas and redistribution terms before integrating it. [adsbdb](https://github.com/mrjackwills/adsbdb) documents callsign queries, but the route data carries separate restrictions. Do not bundle or republish that database.
+
+Candidate design for More Info: query only the selected flight with a real reported callsign, retain identity and callsign together, discard responses after selection changes, and label inferred results as possible routes. Keep registration or hex fallback identifiers out of the lookup. Show unavailable on ambiguity, expiry or network failure. Never infer destinations from headings alone or treat a planned airport as an actual landing. Keep the traffic worker and quotas independent.
