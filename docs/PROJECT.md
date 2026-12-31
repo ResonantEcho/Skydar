@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · RC18
+
+RC17 improved motion on the unit, with pauses during aircraft updates and selection. The [RC18 experiment](RC18.md) targets those pauses. Keep RC16 on main and retain RC17 rollback support.
+
 ## December 31, 2026 · S3 experiment
 
 The active test is [RC17 on experimental/lvgl-s3](LVGL.md). Main retains RC16. Verify frame timing and touch on the physical device before further UI migration. Keep the radar renderer independent of LVGL and provider requests.
