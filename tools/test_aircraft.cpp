@@ -20,6 +20,8 @@ int main() {
     assert(!*a.typeCode);
     assert(parse(header + row.substr(0,row.size()-1) + R"(,"t":"B738"}]})"));
     assert(!std::strcmp(a.typeCode,"B738"));
+    assert(parse(header + row.substr(0,row.size()-1) + R"(,"t":"c750"}]})"));
+    assert(!std::strcmp(a.typeCode,"C750"));
     assert(parse(header + row.substr(0,row.size()-1) + R"(,"t":"ABCDE"}]})"));
     assert(!*a.typeCode);
     auto metadata = [&](const char* fields) {

@@ -88,9 +88,15 @@ void addRecord(skydar::Frame& f, const cJSON* a, double lat, double lon, double 
     constexpr double mphPerKnot = 1852.0 / 1609.344;
     const int mph = gs >= 0 && gs <= 5000 ? int(std::lround(gs * mphPerKnot)) : -1;
     skydar::Target* target = nullptr;
+    char type[5]{};
+    const char* raw=cJSON_GetStringValue(field(a,"t"));
+    if(raw && strnlen(raw,sizeof type)<sizeof type) {
+        for(int i=0;raw[i];++i)
+            type[i]=raw[i]>='a' && raw[i]<='z'?raw[i]-'a'+'A':raw[i];
+    }
     if (!skydar::add(f, lat, lon, number(a,"lat"), number(a,"lon"), float(track),
                      float(age+lag), *label ? label : id, int(alt), id, mph,
-                     cJSON_GetStringValue(field(a,"t")), &target)) return;
+                     type, &target)) return;
 
     // Optional readsb metadata. Never truncate a registration into a different one.
     if (const char* reg = cJSON_GetStringValue(field(a,"r"))) {

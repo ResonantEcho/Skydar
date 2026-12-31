@@ -35,7 +35,7 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,const char* source,bo
     }
     glass(c,14,76,292,354,15);
     c.center(160,94,t.callsign,24,gold);
-    c.center(160,129,model?model->name:*t.typeCode?t.typeCode:"Model unavailable",18,ice);
+    c.center(160,129,specs::nameFor(t.typeCode),18,ice);
     c.disk(160,254,78,0x102233);
     for(int n=0;n<360;n+=10) {
         float x=std::sin(n*rad),y=-std::cos(n*rad);

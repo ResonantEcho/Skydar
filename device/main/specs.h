@@ -1,5 +1,6 @@
 #pragma once
 #include "canvas.h"
+#include "type_names.h"
 #include "station.h"
 #include "visuals.h"
 #include <cstring>
@@ -26,6 +27,12 @@ inline constexpr Model models[]={
 inline const Model* find(const char* code) {
     for(const auto& m:models) if(!std::strcmp(m.code,code)) return &m;
     return nullptr;
+}
+inline const char* nameFor(const char* code) {
+    if(!code || !*code) return "Model unavailable";
+    if(const auto* spec=find(code)) return spec->name;
+    if(const char* name=types::lookup(code)) return name;
+    return "Unknown model";
 }
 inline const Model* selected(const skydar::Instrument& r) {
     int i=skydar::hdSelected(r.f,r.key);

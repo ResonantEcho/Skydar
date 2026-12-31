@@ -404,9 +404,10 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
         if(ui.page==skydar::Radar) {
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
-        const auto* model=ui.page==skydar::Radar?specs::selected(ui.radar):nullptr;
+        int selected=ui.page==skydar::Radar?skydar::hdSelected(ui.radar.f,ui.radar.key):-1;
+        const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         valley::Center center{feed.lat,feed.lon};
-        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,model?model->name:nullptr,personal,showMap?&center:nullptr);
+        sky::draw(c,ui,(ms%6000)*360/6000,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
         if(ui.page==skydar::Radar && center.covered()) {
             bool active=showMap && valley::layer.mask;
             glass(c,273,7,84,38,10,active?aqua:muted);

@@ -54,6 +54,17 @@ static void capture(){
 static void capture(){}
 #endif
 int main(){
+    assert(!std::strcmp(specs::nameFor("B752"),"Boeing 757-200"));
+    assert(!std::strcmp(specs::nameFor("C750"),"Cessna Citation X"));
+    assert(!std::strcmp(specs::nameFor("ZZZZ"),"Unknown model"));
+    assert(!std::strcmp(specs::nameFor(""),"Model unavailable"));
+    const char* last="";
+    for(auto& entry:types::names) {
+        assert(std::strcmp(last,entry.code)<0 && std::strlen(entry.code)<=4);
+        assert(!specs::find(entry.code) && specs::nameFor(entry.code)==entry.name);
+        assert(Canvas::width(entry.name,16)<=196 && Canvas::width(entry.name,18)<=280);
+        last=entry.code;
+    }
     assert(Canvas::width("More Info",16)<=82);
     assert(Canvas::width("000",21)==39 && Canvas::width("M",17)==10);
     assert(Canvas::width("100,000 ft",17)<=121);

@@ -1,4 +1,4 @@
-"""Populate the reserved slot of an unsigned Skydar RC11 application offline."""
+"""Populate the reserved slot of an unsigned Skydar RC12 application offline."""
 import argparse
 import hashlib
 from functools import reduce
@@ -14,11 +14,11 @@ SIZE = 16 + 10 * 208 * 220 * 2
 
 def verify(data):
     image = LoadFirmwareImage("esp32s3", data)
-    if not (image.chip_id == 9 and data[48:80].rstrip(b"\0") == b"1.0.0-rc.11"
+    if not (image.chip_id == 9 and data[48:80].rstrip(b"\0") == b"1.0.0-rc.12"
             and data[80:112].rstrip(b"\0") == b"skydar_device"
             and image.stored_digest == image.calc_digest == data[-32:]
             and image.calculate_checksum() == image.checksum == data[-33]):
-        raise ValueError("Invalid RC11 template or checksum")
+        raise ValueError("Invalid RC12 template or checksum")
     last = image.segments[-1]
     if ((last.file_offs + 8 + len(last.data)) | 15) != len(data) - 33:
         raise ValueError("Expected an unsigned image without trailing data")
