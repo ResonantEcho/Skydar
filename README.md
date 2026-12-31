@@ -6,9 +6,15 @@ Desktop aircraft and weather display. The **[Hosyond 5-inch ESP32-S3 release can
 
 [Hosyond 5-inch S3 settings and first installation](docs/DEVICE.md) · [Temporary RAM demos](docs/HOSYOND.md)
 
-![Skydar P4 simulated 50 NM view](docs/p4.svg)
+![Skydar RC16 radar showing a simulated Boeing C-17 with amber military markers and a MIL badge](docs/rc16-military.png)
+
+*Hosyond 5-inch ESP32-S3, RC16. Host-rendered example with simulated aircraft and sample weather. Map data from [GeoNames](https://www.geonames.org/) and US Census TIGER/Line. [Map credits and coverage](docs/MAP-RESEARCH.md).*
+
+Tap **Legend** for the [radar color key](docs/rc16-legend.png). Amber corners mark aircraft flagged as military by the feed. Tap the selected aircraft card to open **More Info**.
 
 ## Separate target · CrowPanel P4 5-inch
+
+[P4 simulated radar preview](docs/p4.svg)
 
 The radar demo displays simulated aircraft on a 480 × 480 radar with a 320-pixel information panel. Tap a target to show its altitude, distance, ground track and position age. Tap an empty area to clear selection. Choose 25, 50 or 100 nautical miles using the three range buttons.
 

@@ -1,6 +1,12 @@
-# Skydar 1.0.0-rc.15 • Hosyond 5-inch
+# Skydar 1.0.0-rc.16 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC16 radar legend and motion
+
+Tap Legend at bottom right and tap anywhere to return. Teal indicates below 10,000 ft, blue 10,000 through 29,999 ft, violet 30,000 ft and above. A selection adds an amber ring and callsign. Positions over 180 seconds old show a coral aircraft and slash even when selected. Amber corners and the MIL badge indicate a provider military flag. Absence of the flag cannot establish civilian status. Tap anywhere on the selected model and callsign card for More Info. The compass remains north up.
+
+The S3 device caches each back buffer independently and saves the original pixels under the animated sector. On the next use of that buffer it restores those scanlines and draws the new sweep. Data changes, other screens or failed allocations require full redraws. Each scratch area holds up to 14,000 RGB565 pixels. Display pacing targets one frame per 25 ms while awake on Radar, subject to LCD scanout, CPU time and bus load. The RAM demo retains its previous renderer. The revolution takes ten seconds and never triggers a provider request.
 
 ## RC15 map and navigation
 
@@ -10,7 +16,7 @@ After manual entry or optional IP detection resolves a center, the device loads 
 
 ## RC14 radar and location
 
-Radar Range sits above Weather. The awake radar requests frames at 40 ms intervals instead of 150 ms, with fractional sweep angles and a ten-second revolution. This is a rendering target. Actual cadence depends on scanout, Wi-Fi and rendering load. Feed polling stays independent. Source links live in Aircraft data source settings. More Info retains the ICAO code.
+Radar Range sits above Weather. RC14 requested frames at 40 ms intervals instead of 150 ms, with fractional sweep angles and a ten-second revolution. This is a rendering target. Actual cadence depends on scanout, Wi-Fi and rendering load. Feed polling stays independent. Source links live in Aircraft data source settings. More Info retains the ICAO code.
 
 Settings > Location > Use approximate IP location replaces the saved location with Auto by IP. This is optional. The firmware asks [ipwho.is](https://ipwhois.io/documentation) for the location of its public IP at startup, when enabled and on changes in connected Wi-Fi name. It sends no SSID, passwords or nearby access point list. Radar, the local map when covered, and weather use the resulting estimate. An amber IP label identifies the approximate center. This can be far from the device, especially with 5G, ISP gateways or a VPN. No GPS or continuous tracking. On failure, retry after five minutes. Use Settings > Location > Manual to replace it with coordinates, city or ZIP. Before rolling back to older firmware, restore a manual location because older versions do not understand Auto by IP.
 
@@ -36,7 +42,7 @@ In Standard, a saved request deadline after restart or location change displays 
 
 ## Free hosted feeds
 
-Settings > Aircraft data source selects a single source. RC15 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
+Settings > Aircraft data source selects a single source. RC16 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
 
 ## Recovery and display
 
@@ -69,21 +75,21 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 * 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13 or RC14 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14 or RC15 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc15.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc16.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc15
+cd ~/Downloads/skydar-hosyond-rc16
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-210 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13 or RC14 app. They save the verified app beside factory.bin. Use the new RC15 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14 or RC15 app. They save the verified app beside factory.bin. Use the new RC16 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc15/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc16/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
 ```
 
 ## First boot
@@ -101,6 +107,12 @@ Connecting with a saved location enables external requests automatically. [Open-
 Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
+
+RC16 [device and host tests](https://github.com/ResonantEcho/Skydar/actions/runs/52933609870) and [RAM build](https://github.com/ResonantEcho/Skydar/actions/runs/52933609873) passed at e3cee4ae5cbda0be0f466624bf1a871800fafc3b. Verified 37 Python tests, ESP image checksum and digest, and simulated RC15 upgrade and rollback. Sweep restoration tests cover 1,600 day/night buffer draws. A separate 400-frame comparison matched forced redraws on host across map and night mode changes. The [military example](rc16-military.png) and [legend](rc16-legend.png) are host renders with synthetic data. Actual frame cadence, touch latency and LCD stability under network load remain unverified on the S3.
+
+RC16 application 2,221,088 bytes, SHA-256 `9e11057e1c2cea8d6af65641af8b775e9857fc78ef81b4ddaeae0f92d817bb43`. Private ZIP SHA-256 `69df978d5cc870bcbe4ed2cbe11df5eeb95516eb93a4620aed3326ae230d1676`.
+
+### RC15
 
 RC15 [device and host tests](https://github.com/ResonantEcho/Skydar/actions/runs/52931040898) and [RAM build](https://github.com/ResonantEcho/Skydar/actions/runs/52931041007) passed at 58ffb363d18119fb601aaaf87d90f6e147d97b8a. Verified 36 Python tests, ESP image checksum and digest, and simulated RC14 upgrade and rollback. Host tests included the new touch positions and every nonregional index center at 25 NM. A separate sweep across all three ranges yielded at least one label for each of 27,288 city and range pairs. Other locations may have no labels. The preview uses sample traffic. Physical verification pending.
 
