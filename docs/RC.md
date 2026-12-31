@@ -1,6 +1,14 @@
-# Skydar 1.0.0-rc.10 • Hosyond 5-inch
+# Skydar 1.0.0-rc.11 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC11 offline geography
+
+Set Location to Modesto, CA or Escalon, CA for offline startup, or use decimal latitude,longitude. Tap Map on to hide the layer until toggled again or restarted. The existing flight and weather feeds still need Wi-Fi. A ZIP or unqualified city name still needs online lookup to establish its center. Never replace a ZIP with an approximate city center.
+
+The map appears for centers from 37.52 to 37.95 N and 121.32 to 120.75 W. Outside that rectangle or on allocation failure the classic scope remains available. Only selected major roads, waterways and towns are included. No street navigation, ocean fill or terrain. Towns may be omitted for readability or obscured by aircraft. All three ranges share the aircraft projection. The existing 100 NM feed rounds aircraft to pixels before rescaling, so allow up to two pixels per axis at the closest zoom.
+
+City positions adapted from GeoNames via geonamescache 3.0.2 cities1000. Selected 42 California places and added label priorities. https://www.geonames.org/export/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Roads and waterways derived from US Census Bureau TIGER/Line 2024, clipped, filtered, simplified and quantized.
 
 ## RC10 dashboard
 
@@ -45,21 +53,21 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 * 28.8 mi (25 NM) is the smallest and default radius. Previous releases stored both automatic and manual 50 NM choices identically. Both open at 25 NM after upgrading. Existing 100 NM preferences stay intact. Save 57.5 mi (50 NM) again in Display and units to keep that range on reboot. Radar buttons only change the current view.
 * Night mode immediately previews warmer colors and a lower backlight. The four brightness levels request 5%, 8%, 12% and 16% in Night mode. These are PWM duty settings, not measured luminance. Back or Radar discards edits. Save preferences keeps them, including after sleep.
 
-## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8 or RC9 on macOS
+## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9 or RC10 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc10.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc11.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc10
+cd ~/Downloads/skydar-hosyond-rc11
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-110 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8 or RC9 app. They save the verified app beside factory.bin. Use the new RC10 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9 or RC10 app. They save the verified app beside factory.bin. Use the new RC11 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc10/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc11/upgrade_device.py -p /dev/cu.usbserial-110 --rollback
 ```
 
 ## First boot
@@ -77,6 +85,12 @@ Connecting with a saved location enables external requests automatically. [Open-
 Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
+
+RC11 [device and host checks](https://github.com/ResonantEcho/Skydar/actions/runs/52884033742) and [RAM station](https://github.com/ResonantEcho/Skydar/actions/runs/52884033734) passed at 435cd150e81e57305089c2ffcac8c68a16f5a5d5. Verified the private RC10 weather payload, ESP image digest and checksum, 32 Python tests, simulated RC10 update and rollback with both release binaries, and rendered both weather paths on host. The device projection was checked at all three ranges. A separate host sweep of 648 in-range city comparisons measured at most two pixels of rounding per axis. Physical performance and touch remain untested for RC11.
+
+Private application 2,009,920 bytes, SHA-256 `cb08098b25aadb62e78e2feb04dd675fd280b14c9ebdb7f35bdac1d0810eb713`. ZIP SHA-256 `adc2553a1ed7d987f67673354c31a7f0f20a540b9f1d158864c0925ea922e678`. The CI template omits the private artwork and has a different digest.
+
+### RC10 and earlier
 
 [S3 device](https://github.com/ResonantEcho/Skydar/actions/runs/52833648556) and [S3 RAM](https://github.com/ResonantEcho/Skydar/actions/runs/52833648549) passed on 942d723d1e9b5fc41d75f126dcb0bdd113d0e4a9. [Standard integration](https://github.com/ResonantEcho/Skydar/actions/runs/52833648638) returned four HTTP 200s and retained 32 positions. The [one-off personal API check](https://github.com/ResonantEcho/Skydar/actions/runs/52833246528) decoded both public SFO samples on host TLS. No raw data is included in the release.
 

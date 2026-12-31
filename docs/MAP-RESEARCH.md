@@ -2,6 +2,19 @@
 
 December 30, 2026. Design proposal for the existing landscape interface. No firmware or provider change in RC10.
 
+## RC11 implementation
+
+
+Set Location to Modesto, CA or Escalon, CA for offline startup, or use decimal latitude,longitude. Tap Map on to hide the layer until toggled again or restarted. The existing flight and weather feeds still need Wi-Fi. A ZIP or unqualified city name still needs online lookup to establish its center. Never replace a ZIP with an approximate city center.
+
+The map appears for centers from 37.52 to 37.95 N and 121.32 to 120.75 W. Outside that rectangle or on allocation failure the classic scope remains available. Only selected major roads, waterways and towns are included. No street navigation, ocean fill or terrain. Towns may be omitted for readability or obscured by aircraft. All three ranges share the aircraft projection. The existing 100 NM feed rounds aircraft to pixels before rescaling, so allow up to two pixels per axis at the closest zoom.
+
+City positions adapted from GeoNames via geonamescache 3.0.2 cities1000. Selected 42 California places and added label priorities. https://www.geonames.org/export/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Roads and waterways derived from US Census Bureau TIGER/Line 2024, clipped, filtered, simplified and quantized.
+
+The compiled vectors supersede the raster proposal below. The renderer caches one 421 by 421 byte mask in PSRAM (177,241 bytes) and rebuilds it on center or range changes. Palette application follows the display night setting. No external storage, flash layout change, network tile request or periodic map writes. No precipitation overlay in RC11.
+
+For a deliberate data refresh, use Python with pyshp 2.3.1 and shapely 2.1.2 in a clean checkout. Run `python3 tools/valley_data.py` then `python3 tools/pack_valley.py`. Review changes to the three generated headers before committing. The manual California geography workflow also exports valley.txt for the packer. [Initial extraction](https://github.com/ResonantEcho/Skydar/actions/runs/52883543562) used [California roads](https://www2.census.gov/geo/tiger/TIGER2024/PRISECROADS/) and [eight counties of linear water features](https://www2.census.gov/geo/tiger/TIGER2024/LINEARWATER/). The separate valley_places.h records each GeoNames ID. Firmware builds only need committed headers.
+
 ## References
 
 * [FlightAirMap](https://github.com/Ysurac/FlightAirMap) is a PHP, database and web server project under AGPL-3.0. Study geographic display, layer selection and aircraft filtering. No server dependency or flight logging is planned.
@@ -21,7 +34,7 @@ December 30, 2026. Design proposal for the existing landscape interface. No firm
 * Project the aircraft, center, map tiles and precipitation consistently. The current aircraft view uses great-circle bearing and distance. Web Mercator tiles cannot simply be placed behind those coordinates. Test cardinal directions, edge clipping and tap selection at all three radii before shipping.
 * An extra 480 × 480 RGB565 layer costs 460,800 bytes. A one-byte intensity mask adds 230,400 bytes before decoder and network buffers. Benchmark on S3 while HTTPS and touch are active. Reuse decoded layers across sweep frames. Defer additional caching and animation to the P4 if needed. The plain scope must remain usable without a map or SD card.
 
-## Offline-first prototype proposal
+## Superseded raster proposal
 
 For fixed locations, generate three north-up 480 × 480 backgrounds on a computer from a regional [OSM extract](https://download.geofabrik.de/north-america/us/california.html), with [attribution and licensing](https://www.openstreetmap.org/copyright). No standard OSM tile harvesting. Match the device's bearing and distance projection using a 210 px radius for 25, 50 and 100 NM. Draw rings, sweeps, aircraft and precipitation separately. Use one 8-bit indexed palette per image. Three backgrounds including 256 RGB565 entries each occupy 692,736 bytes before metadata or compression. An optional second palette can support dimming without duplicating pixels.
 
