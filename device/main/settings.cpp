@@ -482,10 +482,10 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             c.text(780-Canvas::width(estimate,16),297,estimate,16,gold);
         }
         if(ui.page==skydar::Radar && valley::layer.prepare(center,ui.radar.f.rangeNm)) {
-            glass(c,mapX,mapY,mapW,mapH,12,showMap?0x328881:0x41516a,
-                  showMap?0x17494c:0x203044,showMap?0x123136:0x172434);
+            if(showMap) sky::mapControl(c,mapX,mapY,mapW,mapH);
+            else glass(c,mapX,mapY,mapW,mapH,12,0x41516a,0x203044,0x172434);
             c.disk(mapX+15,mapY+22,4,showMap?aqua:muted);
-            c.center(mapX+59,mapY+13,showMap?"Map on":"Map off",16,showMap?aqua:ice);
+            c.center(mapX+59,mapY+13,showMap?"Map on":"Map off",16,showMap?ice:muted);
         }
         if(ui.page==skydar::Radar) {
             cache.sweep.paint(c,sky::sweep(ms));

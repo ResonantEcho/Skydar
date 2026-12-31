@@ -55,6 +55,12 @@ constexpr int mapX=12, mapY=422, mapW=102, mapH=45;
 constexpr int trafficX=499, weatherX=645, navW=137;
 inline float sweep(unsigned ms) {return float(ms%10000)*0.036f;}
 // Both S3 variants share these hit boxes. The P4 demo has its own layout.
+inline void mapControl(Canvas& c,int x,int y,int w,int h) {
+    glass(c,x,y,w,h,12,0x44648a,0x203854,0x142337);
+}
+inline void destination(Canvas& c,int x) {
+    glass(c,x,weatherY,navW,navH,12,0x3867a4,0x203e64,0x182e4c);
+}
 inline bool radarControls(skydar::Station& ui,int u,int v) {
     if(ui.page!=skydar::Radar || u<480 || v<290) return false;
     if(u>=weatherX && u<weatherX+navW && v>=weatherY && v<weatherY+navH) ui.page=skydar::Weather;
@@ -158,7 +164,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         c.text(403,398,t,16,coral);
     }
     if(f.snapshot) {
-        glass(c,364,422,104,45,12,0x44648a,0x203854,0x142337);
+        mapControl(c,364,422,104,45);
         for(int i=0;i<3;i++) c.disk(380,436+i*8,3,altitudeColor(i*15000));
         c.center(423,435,"Legend",16,ice);
     }
@@ -184,8 +190,8 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
         const char* compass[]={"N","NE","E","SE","S","SW","W","NW"};
         for(int i=0;i<4;i++) {
             int x=498+i%2*146,y=100+i/2*81;
-            constexpr unsigned accents[]={0x73baff,0x59e6c4,0xc3abff,0xffbf6d};
-            constexpr unsigned tops[]={0x193b60,0x123f43,0x352c53,0x443229};
+            constexpr unsigned accents[]={0xd5baff,0x59e6c4,0x73baff,0xffbf6d};
+            constexpr unsigned tops[]={0x432d67,0x123f43,0x193b60,0x443229};
             glass(c,x,y,139,75,11,Canvas::mix(tops[i],accents[i],1,4),tops[i],0x152435);
             c.text(x+11,y+10,labels[i],16,accents[i]);
             if(i==0) {
@@ -213,17 +219,17 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
     }
     // Paired destinations share a baseline and the same icon/label rhythm.
     if(f.snapshot) {
-        glass(c,trafficX,weatherY,navW,navH,12,0x326365,0x183b46,0x13303c);
+        destination(c,trafficX);
         for(int row=0;row<3;row++) {
             int y=weatherY+21+row*9;
-            c.disk(trafficX+14,y,2,aqua);
-            c.round(trafficX+20,y-1,16,3,1,aqua);
+            c.disk(trafficX+14,y,2,0x94cfff);
+            c.round(trafficX+20,y-1,16,3,1,0x94cfff);
         }
         c.text(trafficX+46,weatherY+9,"Traffic",18,ice);
         std::snprintf(t,sizeof t,"%d %s",f.count,f.count==1?"track":"tracks");
-        c.text(trafficX+46,weatherY+32,t,16,aqua);
+        c.text(trafficX+46,weatherY+32,t,16,0x94cfff);
     }
-    glass(c,weatherX,weatherY,navW,navH,12,0x3867a4,0x203e64,0x182e4c);
+    destination(c,weatherX);
     forecast_art::sun(c,weatherX+23,weatherY+30,9);
     c.text(weatherX+44,weatherY+9,"Weather",18,ice);
     std::snprintf(t,sizeof t,"%d %c",temp,metric?'C':'F');
