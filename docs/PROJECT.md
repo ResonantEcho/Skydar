@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · RC20
+
+Occasional pauses remain on RC19 hardware. [RC20](RC20.md) measures LCD repeats, retains clean background tiles and separates the display and network tasks. Keep the release on experimental/lvgl-s3. Collect About readings before attributing the issue to hardware or making further timing changes.
+
 ## December 31, 2026 · RC19
 
 The user confirmed RC18 mostly resolved sweep lag, with hesitation on initial selection. [RC19](RC19.md) prepares card backgrounds before the first tap and adds offline military specifications and aircraft outlines. Retain the personal S3 testing branch and verify on hardware before merging.
