@@ -109,6 +109,32 @@ int main() {
     fresh();
     render();
     check(screen==Home && ui.page==skydar::Radar && ui.radar.f.count==12,"radar");
+    if(std::getenv("SKYDAR_VERIFY")) {
+        // Alternate real LCD destinations. Compare every cached result with
+        // a forced redraw, including digit changes, staleness and expiry.
+        const auto& plane=ui.radar.f.targets[0];
+        touch(plane.x,plane.y);
+        check(skydar::hdSelected(ui.radar.f,ui.radar.key)==0,"selection before aging");
+        static uint16_t expected[800*480];
+        for(int i=0;i<620;i++) {
+            auto* pixels=buffers[i%2];
+            unsigned ms=10000+i*25;
+            pref.night=i>=310;
+            int age=i%310;
+            auto& cache=motion::frame(pixels);
+            fresh();
+            live::sampleFeed.fetched-=age;
+            auto clock=live::sampleFeed.fetched+age;
+            render_frame(pixels,ms);
+            std::memcpy(expected,pixels,sizeof expected);
+            cache.sweep.ready=false;
+            render_frame(pixels,ms);
+            if(std::time(nullptr)!=clock) { --i; continue; }
+            check(!std::memcmp(expected,pixels,sizeof expected),"cached frame differs");
+        }
+        std::puts("Verified radar redraws");
+        return 0;
+    }
     std::puts("scenario,frames,median_us,p95_us,max_us,frame_pair_digest");
     measure("radar_steady",800,idle);
     measure("radar_tick",240,[](int i){live::sampleFeed.fetched-=i%60;});
@@ -134,6 +160,13 @@ int main() {
     touch(765,33);
     measure("settings",240,idle);
     check(screen==Menu,"settings");
+    unsigned menuDigest=digest();
+    std::strcpy(net::connection.ip,"192.0.2.1");
+    render(); render();
+    check(digest()!=menuDigest,"menu address update");
+    net::connection.ip[0]=0;
+    render(); render();
+    check(digest()==menuDigest,"menu address reset");
     measure("settings_transition",240,[](int i){
         if(i%2) touch(50,30);
         else touch(300,273);

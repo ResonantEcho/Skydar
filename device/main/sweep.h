@@ -110,7 +110,7 @@ struct Frame {
         bool same=!crossed && sweep.ready && buffer==c.pixels && night==c.night && selected==index &&
             temp==temperature && lat==a && lon==b && online==connected && personal==source &&
             mapped==map && metric==celsius && !std::strcmp(status,message) &&
-            !std::memcmp(&traffic,&f,sizeof f);
+            !std::memcmp(&traffic,&f,offsetof(skydar::Frame,targets)+f.count*sizeof f.targets[0]);
         buffer=c.pixels;
         if(same) {sweep.restore(c);return true;}
         std::memcpy(&traffic,&f,sizeof f);
@@ -120,8 +120,11 @@ struct Frame {
         return false;
     }
 };
+inline Frame frames[2];
+inline unsigned slot(uint16_t* pixels) {
+    return frames[0].buffer && frames[0].buffer!=pixels?1:0;
+}
 inline Frame& frame(uint16_t* pixels) {
-    static Frame frames[2];
-    return frames[frames[0].buffer && frames[0].buffer!=pixels?1:0];
+    return frames[slot(pixels)];
 }
 }

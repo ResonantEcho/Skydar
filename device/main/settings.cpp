@@ -141,6 +141,26 @@ void header(Canvas& c,const char* title) {
     button(c,658,14,122,"Radar");
     if(*note) c.center(400,69,note,16,gold);
 }
+// Each back buffer retains a fully rendered menu. Never retain keyboard data.
+struct MenuState {
+    uint16_t* pixels=nullptr;
+    bool night=false,source=false;
+    char address[16]{},location[65]{},message[80]{};
+    bool unchanged(Canvas& c) {
+        const char* ip=radio.state==net::Online?radio.ip:"";
+        if(pixels==c.pixels && night==c.night && source==personal &&
+           !std::strcmp(ip,address) && !std::strcmp(location,pref.location) &&
+           !std::strcmp(message,note)) return true;
+        pixels=c.pixels;
+        night=c.night;
+        source=personal;
+        std::snprintf(address,sizeof address,"%s",ip);
+        std::snprintf(location,sizeof location,"%s",pref.location);
+        std::snprintf(message,sizeof message,"%s",note);
+        return false;
+    }
+};
+MenuState menus[2];
 void drawSettings(Canvas& c) {
     char buf[100];
     if(screen==Name || screen==Pass || screen==Location) {
@@ -397,6 +417,10 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     now=ms;
     Canvas c{pixels,displayValues().night};
     auto& cache=motion::frame(pixels);
+    auto& menu=menus[motion::slot(pixels)];
+    if(cache.buffer!=pixels) cache.sweep.ready=false;
+    cache.buffer=pixels;
+    if(showIntro || screen!=Menu) menu.pixels=nullptr;
     if(showIntro || screen!=Home || ui.page!=skydar::Radar) cache.sweep.ready=false;
     if(screen==Legend) {legend::draw(c);return;}
     if(showIntro && ms<intro::duration) {intro::draw(c,ms); return;}
@@ -438,7 +462,6 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             if(!ui.radar.f.count) status=problem?problem:feed.traffic;
         } else if(!stamp) status=problem?problem:"Waiting for fresh data";
         int selected=ui.page==skydar::Radar?skydar::hdSelected(ui.radar.f,ui.radar.key):-1;
-        const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         valley::Center center{feed.lat,feed.lon};
         if(ui.page==skydar::Radar && cache.reuse(c,ui.radar.f,selected,
             ui.data.weatherTime?ui.data.temp:-999,feed.lat,feed.lon,radio.state==net::Online,
@@ -450,6 +473,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             cache.sweep.paint(c,sky::sweep(ms));
             return;
         }
+        const char* name=selected<0?nullptr:specs::nameFor(ui.radar.f.targets[selected].typeCode);
         sky::draw(c,ui,-1.f,pref.celsius,pref.metricWind,status,asleep?0:ms,name,personal,showMap?&center:nullptr);
         if(ui.page==skydar::Radar && !std::strcmp(pref.location,live::autoLocation)) {
             char estimate[48];
@@ -481,6 +505,6 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
             }
         }
         gear(c);
-    } else drawSettings(c);
+    } else if(screen!=Menu || !menu.unchanged(c)) drawSettings(c);
 }
 
