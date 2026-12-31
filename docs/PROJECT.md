@@ -6,7 +6,7 @@ Consolidated December 24, 2026. Dates below use Pacific time. Follow the most re
 
 The Hosyond 5-inch S3 is the active RC10 test platform. The December 24 hardware record names the Elecrow CrowPanel Advance 5-inch P4, while the subsequent memory comparison used the Waveshare 4.3-inch P4. Preserve both P4 build targets. Confirm the exact module and revision before any board-specific port, purchase or flash. Neither P4 demo is the S3 release.
 
-Use free hosted APIs. No local receiver, mandatory subscriptions or home server. See [provider decisions](PROVIDERS.md). Ship the default feed independently of any personal-only integrations. Do not put the personal feed, artwork or noncommercial service assumptions into a commercial release without clearance.
+Use free hosted APIs. No local receiver, mandatory subscriptions or home server. See [provider decisions](PROVIDERS.md). The private RC13 S3 test unit boots into Personal (adsb.fi). Keep commercial firmware independent of personal-only integrations. Do not put the personal feed, artwork or noncommercial service assumptions into a commercial release without clearance.
 
 Keep Radar as the default screen. Retain Traffic Board, Aircraft Spotlight, Weather, seven-day forecast and Air Quality. Next, add sortable traffic and live statistics for the current snapshot, with explicit sample size and range. Do not describe the nearest 32 positions as all aircraft. Optional screen rotation should pause on touch. No clock or Airport Watch. Defer flight logs, historical statistics, trails and playback. Keep only current observations and the operational settings needed to respect request limits.
 

@@ -1,4 +1,4 @@
-"""Hosyond V6 or RC1 through RC11 to RC12 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
+"""Hosyond V6 or RC1 through RC12 to RC13 factory-app upgrade. Check only unless explicitly confirmed. esptool 5.7.0."""
 import argparse
 import hashlib
 import os
@@ -31,7 +31,9 @@ RC8_SIZE = 1931648
 RC8_SHA = "b953312d28d575e22143c10a3144f2485c374e3c860547c1fea556aa1500e0b6"
 RC9_SIZE = 1949472
 RC9_SHA = "1d450954e2f7913940ca8b85c98c423990d2f7778c3b81c1453a2f8d57e18e4b"
-RC_SHA = '20adac4ae93a2c03b9e73c8b07777655ce6f8736488d02ad7d6c90a09601c87d'
+RC_SHA = '54e794f9ac9fe3260155ca8ed771eb7d5fe6524a9a975ab2238769e391f4d1b6'
+RC12_SIZE = 2014096
+RC12_SHA = '20adac4ae93a2c03b9e73c8b07777655ce6f8736488d02ad7d6c90a09601c87d'
 RC11_SIZE = 2009920
 RC11_SHA = "cb08098b25aadb62e78e2feb04dd675fd280b14c9ebdb7f35bdac1d0810eb713"
 RC10_SIZE = 1956656
@@ -63,7 +65,7 @@ def validate(data, expected):
 
 
 def firmware(downloads):
-    for path in downloads.glob("skydar-hosyond-rc12*"):
+    for path in downloads.glob("skydar-hosyond-rc13*"):
         try:
             if path.is_dir():
                 app = path / NAME
@@ -78,12 +80,12 @@ def firmware(downloads):
             else:
                 continue
             if digest(data) == RC_SHA:
-                require(data[0x30:0x50].split(b"\0")[0] == b"1.0.0-rc.12",
-                        "Expected the RC12 application version.")
+                require(data[0x30:0x50].split(b"\0")[0] == b"1.0.0-rc.13",
+                        "Expected the RC13 application version.")
                 return validate(data, RC_SHA)
         except (OSError, KeyError, RuntimeError, zipfile.BadZipFile):
             continue
-    raise SystemExit("No verified RC12 in Downloads. Keep skydar-hosyond-rc12.zip or its extracted folder.")
+    raise SystemExit("No verified RC13 in Downloads. Keep skydar-hosyond-rc13.zip or its extracted folder.")
 
 
 def backup_folder(chip, root):
@@ -118,11 +120,12 @@ def previous_apps():
             "rc5": (RC5_SIZE, RC5_SHA), "rc6": (RC6_SIZE, RC6_SHA),
             "rc7": (RC7_SIZE, RC7_SHA), "rc8": (RC8_SIZE, RC8_SHA),
             "rc9": (RC9_SIZE, RC9_SHA), "rc10": (RC10_SIZE, RC10_SHA),
-            "rc11": (RC11_SIZE, RC11_SHA)}
+            "rc11": (RC11_SIZE, RC11_SHA),
+            "rc12": (RC12_SIZE, RC12_SHA)}
 
 
 def save_previous(esp, folder):
-    print("Checking installed V6 or RC1 through RC11 app. Allow about 2 minutes.", flush=True)
+    print("Checking installed V6 or RC1 through RC12 app. Allow about 2 minutes.", flush=True)
     size = 256 * 1024
     length = max(size for size, _ in previous_apps().values())
     data = b"".join(esp.read_flash(APP + i, min(size, length - i))
@@ -132,7 +135,7 @@ def save_previous(esp, folder):
             data = validate(data[:length], expected)
             break
     else:
-        raise SystemExit("Installed app does not match V6 or RC1 through RC11.")
+        raise SystemExit("Installed app does not match V6 or RC1 through RC12.")
     path = folder / f"skydar-{version}-app.bin"
     if not path.exists():
         with path.open("xb") as f:
@@ -164,27 +167,29 @@ def upgrade(port, root, mode="check"):
         writing = False
         try:
             folder = backup_folder(chip, root)
-            marker = folder / "skydar-rc12-previous.txt"
+            marker = folder / "skydar-rc13-previous.txt"
             esp = esptool.run_stub(chip)
             esptool.attach_flash(esp)
             check_layout(esp)
             if mode == "rollback":
                 # Permit recovery even when a previous app write was interrupted.
-                require(marker.is_file(), "Missing RC12 rollback record.")
+                require(marker.is_file(), "Missing RC13 rollback record.")
                 version = marker.read_text(encoding="ascii")
-                require(version in previous_apps(), "Invalid RC12 rollback record.")
+                require(version in previous_apps(), "Invalid RC13 rollback record.")
                 length, expected = previous_apps()[version]
                 old = folder / f"skydar-{version}-app.bin"
                 require(old.is_file() and old.stat().st_size == length, "Missing or incomplete rollback app.")
                 data = validate(old.read_bytes(), expected)
             else:
                 version = save_previous(esp, folder)
-                print(f"Verified RC12, factory backup, V6 layout and {version.upper()} rollback file.")
+                print(f"Verified RC13, factory backup, V6 layout and {version.upper()} rollback file.")
             if mode == "check":
                 print("Check complete. No flash writes.")
                 return
             print("This overwrites the factory app only. Settings partitions stay in place.")
             print(f"Keep USB powered until verified. Rollback restores {version.upper()} code only.")
+            if mode == "install":
+                print("Personal use only. Each startup sends the rounded radar center to https://adsb.fi/ when online and configured.")
             word = mode.upper()
             if input(f"Type {word} to continue: ") != word:
                 print("Cancelled.")
