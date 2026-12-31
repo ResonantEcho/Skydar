@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · RC19
+
+The user confirmed RC18 mostly resolved sweep lag, with hesitation on initial selection. [RC19](RC19.md) prepares card backgrounds before the first tap and adds offline military specifications and aircraft outlines. Retain the personal S3 testing branch and verify on hardware before merging.
+
 ## December 31, 2026 · RC18
 
 RC17 improved motion on the unit, with pauses during aircraft updates and selection. The [RC18 experiment](RC18.md) targets those pauses. Keep RC16 on main and retain RC17 rollback support.
