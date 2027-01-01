@@ -1,6 +1,10 @@
-# Skydar 1.0.0-rc.21 • Hosyond 5-inch
+# Skydar 1.0.0-rc.22 • Hosyond 5-inch
 
 For the tested ESP32-S3 with 16 MiB flash, 8 MiB PSRAM, 800 × 480 RGB and GT911. Evaluation only. Never use for navigation or collision avoidance.
+
+## RC22 update check
+
+Tap SKYDAR, then Check updates. [RC22](RC22.md) checks the published Hosyond version on GitHub. Installation still requires USB. Wi-Fi saves one network at a time.
 
 ## RC21 personal S3 test
 
@@ -62,7 +66,7 @@ In Standard, a saved request deadline after restart or location change displays 
 
 ## Free hosted feeds
 
-Settings > Aircraft data source selects a single source. RC21 starts on Personal and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores Personal. Personal, noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
+Settings > Aircraft data source selects a single source. RC22 starts on adsb.fi and sends the rounded radar center to [adsb.fi](https://adsb.fi/) when configured and online. Standard uses ADSB.lol for the current session. Restarting or resetting settings restores adsb.fi. Noncommercial use only. Wait 15 seconds after successful requests, 60 seconds after ordinary errors, and respect provider throttling. Network time and other HTTPS tasks add latency. No automatic fallback. Provider changes clear aircraft and invalidate pending results. The 15-second cooldown uses RAM to avoid frequent flash writes. See [comparison and limits](PROVIDERS.md).
 
 ## Recovery and display
 
@@ -97,19 +101,19 @@ Tap an aircraft on Radar and select More Info for Aircraft Spotlight. A missing 
 
 ## Upgrade from V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14 or RC15 on macOS
 
-Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc21.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
+Keep the private factory backup and use the same Mac account and esptool 5.7.0 environment as V6. Save the private `skydar-hosyond-rc22.zip` to Downloads. Extract it into a folder of the same name and use the included installer. Close serial monitors. Check the port with `ls /dev/cu.*` if it changed.
 
 ```sh
-cd ~/Downloads/skydar-hosyond-rc21
+cd ~/Downloads/skydar-hosyond-rc22
 caffeinate -i ~/SkydarEnv/bin/python upgrade_device.py -p /dev/cu.usbserial-210 --install
 ```
 
-Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14, RC15, RC16, RC17, RC18, RC19 or RC20 app. They save the verified app beside factory.bin. Use the new RC21 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
+Omit the install flag for a check only. Both paths validate the candidate, device-specific factory backup, boot region, empty OTA data and installed V6, RC1, RC2, RC3, RC4, RC5, RC6, RC7, RC8, RC9, RC10, RC11, RC12, RC13, RC14, RC15, RC16, RC17, RC18, RC19, RC20 or RC21 app. They save the verified app beside factory.bin. Use the new RC22 updater even if you already downloaded the previous one. Type INSTALL only when ready. Keep USB connected through verification. The updater writes the app at 0x10000. Bootloader, partition table, OTA selection, network and display preferences are outside that write. Power loss can leave the board unbootable until serial recovery.
 
 To restore the immediately preceding app after a failed test, run this and type ROLLBACK. It works without the candidate archive and preserves current settings, including changes since installation. Avoid the merged first-install tool for updates.
 
 ```sh
-caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc21/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
+caffeinate -i ~/SkydarEnv/bin/python ~/Downloads/skydar-hosyond-rc22/upgrade_device.py -p /dev/cu.usbserial-210 --rollback
 ```
 
 ## First boot
@@ -124,7 +128,7 @@ The intro shows the firmware version and developer. Confirm Wi-Fi in Settings. E
 
 Connecting with a saved location enables external requests automatically. [Open-Meteo](https://open-meteo.com/) receives city or ZIP queries and forecast and air coordinates to five decimal places. [ADSB.lol](https://www.adsb.lol/) receives the center rounded to two decimal places. Providers see the public IP. Time uses pool.ntp.org. Saved network credentials and location are readable from flash. Use once avoids saving a new network. Protect local backups.
 
-Personal aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
+Default aircraft data via [adsb.fi](https://adsb.fi/). Standard aircraft data © ADSB.lol contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Forecast by Open-Meteo. Air quality uses [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api). Location data by [GeoNames](https://www.geonames.org/). Credit under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. Skydar filters, rounds and converts data. The [free weather service](https://open-meteo.com/en/terms) is for noncommercial evaluation. Review service terms and licensing before distribution. Include all three font notices listed in [the display guide](GLASS.md).
 
 ## Verification and release gates
 

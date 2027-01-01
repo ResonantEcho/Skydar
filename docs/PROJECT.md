@@ -2,6 +2,10 @@
 
 Consolidated December 24, 2026. Dates below use Pacific time. Follow the most recent explicit decision on each subject. Check build logs and hardware results separately from design choices.
 
+## December 31, 2026 · RC22
+
+[RC22](RC22.md) labels the default feed adsb.fi and adds a manual update check on About. Keep the experimental channel separate from main. Wi-Fi currently commits one station after explicit Save. Multiple remembered networks are a future option. Preserve the existing profile on migration and prefer the last successful saved network. Never join an unfamiliar SSID automatically.
+
 ## December 31, 2026 · Personal use and RC21
 
 Prioritize personal use and product quality. No immediate sales plan. Consider noncommercial code and services when their terms permit this use. Record obligations in the [license register](LICENSES.md) and check publication rights independently of sales. [RC21](RC21.md) targets LCD handoff and GT911 stalls. Keep RC20 rollback support and RC16 on main.

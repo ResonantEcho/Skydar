@@ -29,7 +29,7 @@ class UpgradeTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.boot = bytes(0x9000)
         self.ota = b"\xff" * 8192
-        self.v6, self.rc1, self.rc = example(6), example(7), example(b"1.0.0-rc.21")
+        self.v6, self.rc1, self.rc = example(6), example(7), example(b"1.0.0-rc.22")
         self.rc2 = example(9)
         self.rc3 = example(10)
         self.rc4 = example(11)
@@ -39,6 +39,7 @@ class UpgradeTest(unittest.TestCase):
         self.rc8 = example(b"1.0.0-rc.8")
         self.rc9 = example(b"1.0.0-rc.9")
         self.rc20 = example(b"1.0.0-rc.20")
+        self.rc21 = example(b"1.0.0-rc.21")
         self.rc19 = example(b"1.0.0-rc.19")
         self.rc18 = example(b"1.0.0-rc.18")
         self.rc17 = example(b"1.0.0-rc.17")
@@ -53,6 +54,7 @@ class UpgradeTest(unittest.TestCase):
         patches = [
             patch.multiple(app, V6_SIZE=len(self.v6), V6_SHA=app.digest(self.v6),
                            RC20_SIZE=len(self.rc20), RC20_SHA=app.digest(self.rc20),
+                           RC21_SIZE=len(self.rc21), RC21_SHA=app.digest(self.rc21),
                            RC19_SIZE=len(self.rc19), RC19_SHA=app.digest(self.rc19),
                            RC18_SIZE=len(self.rc18), RC18_SHA=app.digest(self.rc18),
                            RC17_SIZE=len(self.rc17), RC17_SHA=app.digest(self.rc17),
@@ -93,7 +95,7 @@ class UpgradeTest(unittest.TestCase):
         data = b"\xe9" + bytes(4095)
         (self.folder / "factory.bin").write_bytes(data)
         (self.folder / "factory.bin.sha256").write_text(app.digest(data) + "  factory.bin")
-        self.zip = self.root / "Downloads" / "skydar-hosyond-rc21.zip"
+        self.zip = self.root / "Downloads" / "skydar-hosyond-rc22.zip"
         self.zip.parent.mkdir()
         with zipfile.ZipFile(self.zip, "w") as z:
             z.writestr(app.NAME, self.rc)
@@ -151,6 +153,21 @@ class UpgradeTest(unittest.TestCase):
         self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.v6)])
         self.chip.hard_reset.assert_called_once()
 
+    def test_rc21_rollback_preserves_earlier_record(self):
+        previous_marker = self.folder / "skydar-rc21-previous.txt"
+        previous_marker.write_text("rc20")
+        self.installed = self.rc21
+        self.prompt.return_value = "INSTALL"
+        app.upgrade("port", self.root, "install")
+        self.assertEqual((self.folder / "skydar-rc21-app.bin").read_bytes(), self.rc21)
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc21")
+        self.assertEqual(previous_marker.read_text(), "rc20")
+        self.zip.unlink()
+        self.installed = self.rc
+        self.prompt.return_value = "ROLLBACK"
+        app.upgrade("port", self.root, "rollback")
+        self.esp.verify_flash.assert_called_with(self.esp.run_stub.return_value, [(0x10000, self.rc21)])
+
     def test_rc20_rollback_preserves_earlier_record(self):
         previous_marker = self.folder / "skydar-rc20-previous.txt"
         previous_marker.write_text("rc19")
@@ -158,7 +175,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc20-app.bin").read_bytes(), self.rc20)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc20")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc20")
         self.assertEqual(previous_marker.read_text(), "rc19")
         self.zip.unlink()
         self.installed = self.rc
@@ -173,7 +190,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc19-app.bin").read_bytes(), self.rc19)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc19")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc19")
         self.assertEqual(previous_marker.read_text(), "rc18")
         self.zip.unlink()
         self.installed = self.rc
@@ -188,7 +205,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc18-app.bin").read_bytes(), self.rc18)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc18")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc18")
         self.assertEqual(previous_marker.read_text(), "rc17")
         self.zip.unlink()
         self.installed = self.rc
@@ -203,7 +220,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc17-app.bin").read_bytes(), self.rc17)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc17")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc17")
         self.assertEqual(previous_marker.read_text(), "rc16")
         self.zip.unlink()
         self.installed = self.rc
@@ -218,7 +235,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc16-app.bin").read_bytes(), self.rc16)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc16")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc16")
         self.assertEqual(previous_marker.read_text(), "rc15")
         self.zip.unlink()
         self.installed = self.rc
@@ -233,7 +250,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc15-app.bin").read_bytes(), self.rc15)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc15")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc15")
         self.assertEqual(previous_marker.read_text(), "rc14")
         self.zip.unlink()
         self.installed = self.rc
@@ -248,7 +265,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc14-app.bin").read_bytes(), self.rc14)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc14")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc14")
         self.assertEqual(previous_marker.read_text(), "rc13")
         self.zip.unlink()
         self.installed = self.rc
@@ -263,7 +280,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc13-app.bin").read_bytes(), self.rc13)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc13")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc13")
         self.assertEqual(previous_marker.read_text(), "rc12")
         self.zip.unlink()
         self.installed = self.rc
@@ -278,7 +295,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc12-app.bin").read_bytes(), self.rc12)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc12")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc12")
         self.assertEqual(previous_marker.read_text(), "rc11")
         self.zip.unlink()
         self.installed = self.rc
@@ -293,7 +310,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc11-app.bin").read_bytes(), self.rc11)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc11")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc11")
         self.assertEqual(previous_marker.read_text(), "rc10")
         self.zip.unlink()
         self.installed = self.rc
@@ -308,7 +325,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc10-app.bin").read_bytes(), self.rc10)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc10")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc10")
         self.assertEqual(previous_marker.read_text(), "rc9")
         self.zip.unlink()
         self.installed = self.rc
@@ -323,7 +340,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc9-app.bin").read_bytes(), self.rc9)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc9")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc9")
         self.assertEqual(previous_marker.read_text(), "rc8")
         self.zip.unlink()
         self.installed = self.rc
@@ -338,7 +355,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc8-app.bin").read_bytes(), self.rc8)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc8")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc8")
         self.assertEqual(previous_marker.read_text(), "rc7")
         self.zip.unlink()
         self.installed = self.rc
@@ -353,7 +370,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc7-app.bin").read_bytes(), self.rc7)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc7")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc7")
         self.assertEqual(previous_marker.read_text(), "rc6")
         self.zip.unlink()
         self.installed = self.rc
@@ -368,7 +385,7 @@ class UpgradeTest(unittest.TestCase):
         self.prompt.return_value = "INSTALL"
         app.upgrade("port", self.root, "install")
         self.assertEqual((self.folder / "skydar-rc6-app.bin").read_bytes(), self.rc6)
-        self.assertEqual((self.folder / "skydar-rc21-previous.txt").read_text(), "rc6")
+        self.assertEqual((self.folder / "skydar-rc22-previous.txt").read_text(), "rc6")
         self.assertEqual(previous_marker.read_text(), "rc5")
         self.zip.unlink()
         self.installed = self.rc
