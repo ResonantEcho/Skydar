@@ -1,3 +1,5 @@
+#include "updates.h"
+#include "esp_app_desc.h"
 #include "feeds.h"
 #include "wifi.h"
 #include <cstring>
@@ -67,9 +69,29 @@ void worker(void*) {
             if(!*working.city) forecast=0;
         }
         xSemaphoreGive(lock);
-        if(!*location) continue;
+        const bool checking=updates::state.load()==updates::Pending;
+        if(!*location && !checking) continue;
         net::read(wifi);
-        if(wifi.state!=net::Online) continue;
+        if(wifi.state!=net::Online) {
+            if(checking) updates::state=updates::Offline;
+            continue;
+        }
+        if(!synced) {
+            esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+            synced=esp_netif_sntp_init(&config)==ESP_OK;
+        }
+        auto now=std::time(nullptr);
+        if(now<1700000000) {
+            if(checking) updates::state=updates::Clock;
+            continue;
+        }
+        if(checking) {
+            char body[48]{};
+            int status=get(updates::channel,body,sizeof body);
+            updates::state=status==200?updates::compare(esp_app_get_description()->version,body):updates::Failed;
+            now=std::time(nullptr);
+        }
+        if(!*location) continue;
         const bool automatic=!std::strcmp(location,autoLocation);
         if(automatic && std::strcmp(network,wifi.ssid)) {
             std::memcpy(network,wifi.ssid,sizeof network);
@@ -78,12 +100,6 @@ void worker(void*) {
             forecast=lookup=radar=0;
             if(!publish(id)) continue;
         }
-        if(!synced) {
-            esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-            synced=esp_netif_sntp_init(&config)==ESP_OK;
-        }
-        auto now=std::time(nullptr);
-        if(now<1700000000) continue;
         if(!*working.city) {
             if(now<lookup) continue;
             working.status="Finding location";
@@ -131,7 +147,7 @@ int get(const char* url,char* out,size_t cap,char (&retry)[16]) {
     esp_http_client_config_t cfg{};
     cfg.url=url;
     cfg.crt_bundle_attach=esp_crt_bundle_attach;
-    cfg.timeout_ms=10000;
+    cfg.timeout_ms=url==updates::channel?4000:10000;
     cfg.disable_auto_redirect=true;
     cfg.user_agent="Skydar/1.0 (github.com/ResonantEcho/Skydar)";
     cfg.event_handler=receive;
@@ -173,8 +189,10 @@ void selectSource(bool personal) {
 void start(const char* location) {
     lock=xSemaphoreCreateMutex();
     change(location);
-    if(!lock || xTaskCreatePinnedToCore(worker,"feeds",18432,nullptr,3,nullptr,0)!=pdPASS)
+    if(!lock || xTaskCreatePinnedToCore(worker,"feeds",18432,nullptr,3,nullptr,0)!=pdPASS) {
+        updates::state=updates::Unavailable;
         published.status="Restart display";
+    }
 }
 void read(Snapshot& out) {
     if(lock) xSemaphoreTake(lock,portMAX_DELAY);

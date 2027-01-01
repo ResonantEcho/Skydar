@@ -147,7 +147,7 @@ inline void radar(Canvas& c,const skydar::Instrument& ui,float angle,int temp,bo
             std::snprintf(t,sizeof t,"%.1f mi",miles(range));
             c.center(x+44,rangeY+18,t,16,active?aqua:ice);
         }
-        if(f.snapshot) c.center(640,451,personal?"Personal":"ADSB.lol / ODbL",16,muted);
+        if(f.snapshot) c.center(640,451,personal?"adsb.fi":"ADSB.lol / ODbL",16,muted);
     }
     if((selected>=0 || f.snapshot) && !cards) {
         glass(c,498,44,285,51,12,0x396384,0x213d59,0x162c42);

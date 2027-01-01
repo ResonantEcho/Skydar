@@ -190,6 +190,17 @@ int main(){
     tapAt(710,40);assert(screen==Home);
     assert(!ui.data.weatherTime && ui.radar.f.snapshot && !ui.radar.f.count);
     tapAt(65,26);assert(screen==About);draw();
+    tapAt(684,450);assert(screen==About && updates::state==updates::Pending);
+    updates::request(false);assert(updates::state==updates::Pending);
+    updates::state=updates::Idle;
+    updates::request(false);assert(updates::state==updates::Offline);
+    assert(updates::compare("1.0.0-rc.9","1.0.0-rc.10\n")==updates::Newer);
+    assert(updates::compare("1.0.0-rc.22","1.0.0")==updates::Newer);
+    assert(updates::compare("1.0.0","1.0.0-rc.22")==updates::Ahead);
+    assert(updates::compare("1.0.0","1.0.0\r\n")==updates::Current);
+    for(auto bad:{"","404","<html>","1.0.0-rc.0","1.0.0-rc.1000","1.0.0\nextra","01.0.0"})
+        assert(updates::compare("1.0.0",bad)==updates::Failed);
+    updates::state=updates::Idle;
     tapAt(400,200);assert(screen==Home && ui.page==skydar::Radar);
     tapAt(490,325);assert(ui.page==skydar::Radar);
     assert(frame_interval_us()==25000 && sky::sweep(1)>0 && sky::sweep(10000)==0);

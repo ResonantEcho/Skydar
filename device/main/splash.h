@@ -1,5 +1,6 @@
 #pragma once
 #include "canvas.h"
+#include "updates.h"
 #include <cstdio>
 #include <cmath>
 #ifdef ESP_PLATFORM
@@ -12,7 +13,7 @@ inline const char* version() {
 #ifdef ESP_PLATFORM
     return esp_app_get_description()->version;
 #else
-    return "1.0.0-rc.21";
+    return "1.0.0-rc.22";
 #endif
 }
 // Local emblem coordinates. Mirror about the aircraft's northeast heading.
@@ -95,7 +96,12 @@ inline void draw(Canvas& c,unsigned ms,bool about=false) {
     c.center(400,365,"Developed by Joshua Franklin",24,0xe9f2fa);
     if(about) {
         c.center(400,407,"Map data: GeoNames (CC BY 4.0) / US Census TIGER/Line",16,0xa8bfd4);
-        c.center(400,443,"Tap anywhere to return",18,mint);
+        auto result=updates::state.load();
+        c.round(14,431,110,44,10,0x203754);
+        c.center(69,443,"Back",18,0xe9f2fa);
+        c.center(355,444,updates::message(result),16,mint);
+        c.round(582,431,204,44,10,0x204778);
+        c.center(684,443,result==updates::Pending?"Checking...":"Check updates",18,0xe9f2fa);
     }
     else {
         c.round(304,433,192,4,2,0x213a4f);

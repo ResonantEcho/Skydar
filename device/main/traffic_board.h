@@ -86,6 +86,6 @@ inline void draw(Canvas& c,const skydar::Instrument& radar,int page,const char* 
         std::snprintf(buf,sizeof buf,"Tap a flight for radar    /    Page %d of %d",page+1,lastPage(f.count)+1);
         c.center(400,424,buf,16,ice);
     }
-    c.center(400,450,personal?"Personal":"ADSB.lol / ODbL",16,muted);
+    c.center(400,450,personal?"adsb.fi":"ADSB.lol / ODbL",16,muted);
 }
 }

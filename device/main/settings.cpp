@@ -196,20 +196,20 @@ void drawSettings(Canvas& c) {
             c.text(737,y+19,">",24,aqua);
         }
         button(c,20,407,310,"Aircraft data source",true);
-        c.text(350,425,personal?"adsb.fi   /   Personal":"ADSB.lol   /   Standard",16,ice);
+        c.text(350,425,personal?"adsb.fi   /   15 seconds":"ADSB.lol   /   Standard",16,ice);
     } else if(screen==Sources) {
         header(c,"Aircraft data source");
         button(c,24,100,750,"Standard   /   ADSB.lol   /   3 minutes",!personal);
         c.text(36,167,"Until restart. Uses a shared daily allowance per public IP.",16,muted);
-        button(c,24,215,750,"Personal   /   adsb.fi   /   15 seconds   (default)",personal);
-        c.text(36,281,"Personal, noncommercial use only. Higher data usage.",18,gold);
-        c.text(36,320,"Personal sends your rounded location to https://adsb.fi/",16,ice);
-        c.text(36,350,"Restart restores Personal. Weather stays on Open-Meteo.",16,ice);
+        button(c,24,215,750,"adsb.fi   /   15 seconds   (default)",personal);
+        c.text(36,281,"Noncommercial use only. Higher data usage.",18,gold);
+        c.text(36,320,"Your rounded location is sent to https://adsb.fi/",16,ice);
+        c.text(36,350,"Restart restores adsb.fi. Weather stays on Open-Meteo.",16,ice);
         c.text(36,416,"Open-Meteo   /   CAMS   /   GeoNames",16,muted);
     } else if(screen==Networks) {
         header(c,"Choose Wi-Fi");
         button(c,510,14,123,"Rescan");
-        if(!*note) c.center(400,69,busy()?"Scanning...":"2.4 GHz   /   WPA2 or WPA3 Personal",16,muted);
+        if(!*note) c.center(400,69,busy()?"Scanning...":"2.4 GHz   /   WPA2 or WPA3 (password)",16,muted);
         for(int i=0;i<5 && page*5+i<radio.count;i++) {
             const auto& ap=radio.aps[page*5+i];
             int y=100+i*60;
@@ -309,7 +309,7 @@ void tap(int x,int y) {
         if(!busy()) for(int i=0;i<5 && page*5+i<radio.count;i++) {
             auto& ap=radio.aps[page*5+i];
             if(!inside(x,y,20,100+i*60,760,54)) continue;
-            if(!ap.supported) {note="Choose WPA2 or WPA3 Personal";return;}
+            if(!ap.supported) {note="Choose WPA2 or WPA3 (password)";return;}
             std::memcpy(target,ap.ssid,sizeof target);
             password(); return;
         }
@@ -368,6 +368,10 @@ extern "C" void release_touch(int x,int y,int u,int v) {
     bool click=std::abs(x-u)<=14 && std::abs(y-v)<=14;
     int dx=u-x;
     bool swipe=std::abs(dx)>=64 && std::abs(dx)>2*std::abs(v-y);
+    if(screen==About && click && inside(u,v,582,431,204,44)) {
+        updates::request(radio.state==net::Online);
+        return;
+    }
     if(screen==About || screen==Legend) {
         if(click || swipe) go(Home);
     } else if(screen==Spotlight) {
@@ -449,7 +453,7 @@ extern "C" void render_frame(uint16_t* pixels,unsigned ms){
     if(screen==Specs && reference) {specs::draw(c,*reference);return;}
     if(screen==Spotlight) {
         refreshData(std::time(nullptr));
-        spotlight::draw(c,ui.radar,personal?"Personal":"ADSB.lol / ODbL",radio.state==net::Online);
+        spotlight::draw(c,ui.radar,personal?"adsb.fi":"ADSB.lol / ODbL",radio.state==net::Online);
         return;
     }
     if(screen==Home || screen==Traffic) {
